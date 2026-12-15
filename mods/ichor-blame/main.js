@@ -23,12 +23,13 @@
 // (Apache-2.0); no code is copied from it.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, v_virtual_list, Scrollbar, VirtualListScrollHandle } from "gpui-base";
-import { exec, readTextFile, watchFolder, run, panes, props, checking, home, window, nextCommand, settings, shared, setShared } from "herdr";
+import { exec, readTextFile, watchFolder, run, panes, props, checking, home, nextCommand, settings, shared, setShared } from "herdr";
 import { StreamParser } from "./vendor/gitblame/git/stream-parsing.js";
 import { between, short } from "./vendor/gitblame/ago.js";
 import { isoDate } from "./vendor/gitblame/string-stuff/text-decorator.js";
 import { Highlighter } from "./tokenize.js";
 import { palette, pickCodeFont, alpha, mix, formatCount, dirname, basename, prettyDir } from "./look.js";
+import { inSight, Keeper } from "./sight.js";
 
 const MOD = "ichor-blame";
 const icon = (/** @type {string} */ name) => `mods/${MOD}/icons/${name}.svg`;
@@ -105,7 +106,12 @@ export default class IchorBlame extends View {
     this.signature = "";
     this.scroll = VirtualListScrollHandle.new();
     this.handle = cx.focus_handle();
+    // Out of sight for KEEP_MS: stop watching and drop the blame; render runs it again.
+    this.expired = false;
+    this.live = 0;
+    this.keeper = new Keeper(MOD, () => this.expire());
     if (!this.args.file || checking()) return;
+    this.keeper.start(cx);
     this.load(cx);
     cx.spawn(async (cx) => {
       for (;;) {
@@ -116,6 +122,19 @@ export default class IchorBlame extends View {
         cx.notify();
       }
     });
+  }
+
+  // Out of sight too long: stop the watches and the poll, and let go of the lines and their colours.
+  expire() {
+    this.expired = true;
+    this.live++; this.gen++;
+    this.loading = false; this.again = false;
+    for (const w of this.watches) w.cancel();
+    this.watches = [];
+    this.poll?.cancel(); this.poll = null; this.signature = "";
+    this.rows = []; this.runs = []; this.heat = new Map(); this.hl = null;
+    this.commitCount = null; this.capped = false; this.hoverRun = -1;
+    this.state = { status: "loading" };
   }
 
   get grouped() {
@@ -265,18 +284,19 @@ export default class IchorBlame extends View {
 
   /** Local files: re-blame when the file changes or HEAD moves. @param {import("gpui-kit").Context} cx */
   startWatch(cx) {
-    const file = this.args.file, dir = dirname(file), gitDir = this.gitDir;
+    const file = this.args.file, dir = dirname(file), gitDir = this.gitDir, live = this.live;
+    const gone = () => this.closed || live !== this.live;
     /** @param {string} root @param {(path: string) => boolean} matters */
     const follow = (root, matters) => cx.spawn(async (cx) => {
       for (;;) {
-        if (this.closed) return;
+        if (gone()) return;
         let paths;
         const watch = watchFolder(root);
         this.watches.push(watch);
         try { paths = await watch; }
-        catch { this.startPoll(cx); return; }
+        catch { if (!gone()) this.startPoll(cx); return; }
         finally { this.watches = this.watches.filter((w) => w !== watch); }
-        if (this.closed) return;
+        if (gone()) return;
         if (paths.some((p) => p === root || matters(p))) this.reloadSoon(cx);
       }
     });
@@ -290,7 +310,7 @@ export default class IchorBlame extends View {
     if (this.poll || this.args.rev || this.closed) return;
     this.poll = cx.timer.every(6000, (cx) => {
       if (this.closed) return;
-      if (window()?.visible === false) { this.poll?.cancel(); this.poll = null; return; }
+      if (!inSight(MOD)) { this.poll?.cancel(); this.poll = null; return; }
       if (this.polling) return;
       this.polling = true;
       cx.spawn(async (cx) => {
@@ -311,11 +331,12 @@ export default class IchorBlame extends View {
   reloadSoon(cx) {
     if (this.reloadQueued) return;
     this.reloadQueued = true;
-    cx.timer.after(300, (cx) => { this.reloadQueued = false; if (!this.closed) this.load(cx); });
+    cx.timer.after(300, (cx) => { this.reloadQueued = false; if (!this.closed && !this.expired) this.load(cx); });
   }
 
   async close() {
     this.closed = true;
+    this.keeper.stop();
     for (const w of this.watches) w.cancel();
     this.watches = [];
     this.poll?.cancel();
@@ -616,7 +637,11 @@ export default class IchorBlame extends View {
   /** @param {import("gpui-kit").Context} cx */
   render(cx) {
     const p = palette();
-    if (this.args.machine && !this.args.rev && !this.poll && !this.closed && this.state.status === "ok" && !checking() && window()?.visible !== false) this.startPoll(cx);
+    if (this.args.file && !this.closed && !checking() && inSight(MOD)) {
+      this.keeper.start(cx);
+      if (this.expired) { this.expired = false; this.load(cx); }
+      else if (this.args.machine && !this.args.rev && !this.poll && this.state.status === "ok") this.startPoll(cx);
+    }
     const s = this.state;
     const open = { label: "Open file", act: () => this.openFile() };
     const detail = s.status === "ok" && this.selLine >= 0 ? this.detail(p) : null;

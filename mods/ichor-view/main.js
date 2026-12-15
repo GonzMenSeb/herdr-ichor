@@ -15,9 +15,10 @@
 // Herdr's shipped Files mod (Apache-2.0); no code is copied from it.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState } from "gpui-base";
-import { exec, readTextFile, watchFolder, run, panes, props, checking, home, window, nextCommand } from "herdr";
+import { exec, readTextFile, watchFolder, run, panes, props, checking, home, nextCommand } from "herdr";
 import { detectLanguage } from "./lang.js";
 import { palette, syntaxColors, pickCodeFont, formatBytes, formatCount, dirname, basename, prettyDir } from "./look.js";
+import { inSight, Keeper } from "./sight.js";
 
 const MOD = "ichor-view";
 const icon = (/** @type {string} */ name) => `mods/${MOD}/icons/${name}.svg`;
@@ -106,7 +107,14 @@ export default class IchorView extends View {
     this.poll = null;
     /** @type {string} */
     this.signature = "";
+    // Out of sight for KEEP_MS: stop watching and let go of the text; render reads it again at the same line.
+    this.expired = false;
+    this.live = 0;
+    /** @type {number | null} */
+    this.resume = null;
+    this.keeper = new Keeper(MOD, () => this.expire());
     if (!this.args.file || checking()) return;
+    this.keeper.start(cx);
     this.load(cx);
     if (!this.args.rev && !this.args.machine) this.startWatch(cx);
     cx.spawn(async (cx) => {
@@ -141,6 +149,18 @@ export default class IchorView extends View {
     });
   }
 
+  // Out of sight too long: stop the watch and the poll, and free the editor and its text.
+  expire() {
+    this.resume = this.currentLine() ?? null;
+    this.expired = true;
+    this.live++; this.gen++;
+    this.watch?.cancel(); this.watch = null;
+    this.poll?.cancel(); this.poll = null; this.signature = "";
+    this.code?.release(); this.code = null;
+    this.text = ""; this.lines = 0;
+    this.loaded = { status: "loading" };
+  }
+
   /** @param {Loaded} next */
   apply(next) {
     if (next.status !== "ok") {
@@ -169,9 +189,11 @@ export default class IchorView extends View {
     this.text = next.text;
     this.lines = countLines(next.text);
     this.loaded = next;
-    if (first && this.args.line) {
+    const line = this.resume ?? this.args.line;
+    this.resume = null;
+    if (first && line) {
       // Selecting the line moves the editor's cursor there, which scrolls it into view.
-      const range = lineRange(next.text, this.args.line);
+      const range = lineRange(next.text, line);
       this.code.set_selected_range(range);
     }
   }
@@ -235,21 +257,23 @@ export default class IchorView extends View {
 
   /** Local files: watch the folder while this copy lives. @param {import("gpui-kit").Context} cx */
   startWatch(cx) {
-    const file = this.args.file, dir = dirname(file);
+    const file = this.args.file, dir = dirname(file), live = this.live;
+    const gone = () => this.closed || live !== this.live;
     cx.spawn(async (cx) => {
       for (;;) {
-        if (this.closed) return;
+        if (gone()) return;
         let paths;
         try {
           this.watch = watchFolder(dir);
           paths = await this.watch;
         } catch {
+          if (gone()) return;
           // Too many folders watched, or too big a tree: check now and then instead.
           this.watch = null;
           this.startPoll(cx);
           return;
         }
-        if (this.closed) return;
+        if (gone()) return;
         if (paths.some((p) => p === file || p === dir || p === dir + "/")) this.reloadSoon(cx);
       }
     });
@@ -260,7 +284,7 @@ export default class IchorView extends View {
     if (this.poll || this.args.rev || this.closed) return;
     this.poll = cx.timer.every(5000, (cx) => {
       if (this.closed) return;
-      if (window()?.visible === false) { this.poll?.cancel(); this.poll = null; return; }
+      if (!inSight(MOD)) { this.poll?.cancel(); this.poll = null; return; }
       if (this.polling) return;
       this.polling = true;
       cx.spawn(async (cx) => {
@@ -280,11 +304,12 @@ export default class IchorView extends View {
   reloadSoon(cx) {
     if (this.reloadQueued) return;
     this.reloadQueued = true;
-    cx.timer.after(150, (cx) => { this.reloadQueued = false; if (!this.closed) this.load(cx); });
+    cx.timer.after(150, (cx) => { this.reloadQueued = false; if (!this.closed && !this.expired) this.load(cx); });
   }
 
   async close() {
     this.closed = true;
+    this.keeper.stop();
     this.watch?.cancel();
     this.poll?.cancel();
     this.code?.release();
@@ -377,7 +402,14 @@ export default class IchorView extends View {
   /** @param {import("gpui-kit").Context} cx */
   render(cx) {
     const p = palette();
-    if (this.args.machine && !this.args.rev && !this.poll && !this.closed && this.loaded.status !== "nofile" && !checking() && window()?.visible !== false) this.startPoll(cx);
+    if (this.args.file && !this.closed && !checking() && inSight(MOD)) {
+      this.keeper.start(cx);
+      if (this.expired) {
+        this.expired = false;
+        this.load(cx);
+        if (!this.args.rev && !this.args.machine) this.startWatch(cx);
+      } else if (this.args.machine && !this.args.rev && !this.poll) this.startPoll(cx);
+    }
     const l = this.loaded;
     let body;
     if (l.status === "ok" && this.code) {

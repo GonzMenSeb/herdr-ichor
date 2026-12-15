@@ -9,8 +9,9 @@
 
 import { View, div, svg, PathBuilder } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, v_virtual_list, VirtualListScrollHandle } from "gpui-base";
-import { spaces, panes, focused, exec, watchFolder, theme, settings, fonts, window, props, run, checking, home, nextCommand } from "herdr";
+import { spaces, panes, focused, exec, watchFolder, theme, settings, fonts, props, run, checking, home, nextCommand } from "herdr";
 import { assignLanes } from "./lanes.js";
+import { inSight, Keeper } from "./sight.js";
 
 const MAX_COMMITS = 400;
 const MAX_FILES = 300;
@@ -21,6 +22,7 @@ const STROKE = 1.5;
 const POLL_MS = 5000;
 const SEP = "\x1f", END = "\x1e";
 const ICON = "mods/ichor-graph";
+const MOD = "ichor-graph";
 // Reads write nothing under .git (no index refresh or lock, no fsmonitor cookie),
 // so the folder watch never sees its own reads.
 const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "color.ui=never", "-c", "log.showSignature=false"];
@@ -233,7 +235,10 @@ export default class Graph extends View {
     /** @type {Set<string>} */
     this.watchFailed = new Set();
     this.mono = (fonts?.() ?? []).includes("MonaspiceNe Nerd Font") ? "MonaspiceNe Nerd Font" : String(settings()?.font_family ?? "monospace");
+    // Out of sight for KEEP_MS: stop following the repo and drop the graph; render reads it again.
+    this.keeper = new Keeper(MOD, () => this.expire());
     if (checking()) return;
+    this.keeper.start(cx);
     cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
@@ -255,6 +260,13 @@ export default class Graph extends View {
     this.watch?.pending?.cancel(); this.watch = null;
     this.poll?.cancel(); this.poll = null;
     this.reset();
+  }
+
+  // Out of sight too long: let go of the repo. The next render in sight visits the folder afresh.
+  expire() {
+    this.token++;
+    this.forget();
+    this.loc = null; this.locKey = null; this.dirty = false; this.watchFailed.clear();
   }
 
   // A new folder or machine. Another folder of the same repo keeps the graph as it is:
@@ -394,7 +406,7 @@ export default class Graph extends View {
     this.queued = true;
     cx.timer.after(350, (cx) => {
       this.queued = false;
-      if (window()?.visible === false) { this.dirty = true; return; }
+      if (!inSight(MOD)) { this.dirty = true; return; }
       this.load(cx);
     });
   }
@@ -402,7 +414,7 @@ export default class Graph extends View {
   startPoll(cx) {
     if (this.poll || checking()) return;
     this.poll = cx.timer.every(POLL_MS, (cx) => {
-      if (window()?.visible === false) { this.poll?.cancel(); this.poll = null; return; }
+      if (!inSight(MOD)) { this.poll?.cancel(); this.poll = null; return; }
       if (this.loading || !this.repo) return;
       const { root, on } = this.repo, token = this.token;
       cx.spawn(async (cx) => {
@@ -727,11 +739,14 @@ export default class Graph extends View {
   }
 
   render(cx) {
-    const loc = location() ?? this.loc ?? { cwd: spaces().find((s) => s.active)?.folder || null, on: spaces().find((s) => s.active)?.machine ?? null };
-    if (JSON.stringify(loc) !== this.locKey) this.visit(loc, cx);
-    const visible = window()?.visible !== false;
-    if (visible && this.dirty && !this.loading) this.load(cx);
-    if (visible && this.repo && !this.poll && !this.watch && !checking()) this.follow(cx);
+    // Reads and watches run only while the graph is in sight (window shown, panel open on it, or its tab active).
+    if (inSight(MOD)) {
+      const loc = location() ?? this.loc ?? { cwd: spaces().find((s) => s.active)?.folder || null, on: spaces().find((s) => s.active)?.machine ?? null };
+      if (JSON.stringify(loc) !== this.locKey) this.visit(loc, cx);
+      if (this.dirty && !this.loading) this.load(cx);
+      if (this.repo && !this.poll && !this.watch && !checking()) this.follow(cx);
+      if (!checking()) this.keeper.start(cx);
+    }
 
     const t = /** @type {Record<string, any>} */ (theme()), pal = palette(t), bare = props()?.bare === true;
     const width = laneWidth(this.graph.width);
@@ -759,6 +774,7 @@ export default class Graph extends View {
   }
 
   async close() {
+    this.keeper.stop();
     this.watch?.pending?.cancel();
     this.poll?.cancel();
   }

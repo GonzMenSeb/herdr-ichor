@@ -9,11 +9,12 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, v_virtual_list, VirtualListScrollHandle } from "gpui-base";
-import { spaces, panes, focused, exec, watchFolder, theme, settings, window, props, run, checking, nextCommand, fonts } from "herdr";
+import { spaces, panes, focused, exec, watchFolder, theme, settings, props, run, checking, nextCommand, fonts } from "herdr";
 import {
   parseStatus, parseNumstat, parseNameStatus, parseNames, parseLineCounts, collectFiles, buildTree, flatten,
   largestChange, barParts, shortCount,
 } from "./tree.js";
+import { inSight, Keeper } from "./sight.js";
 
 // Reads write nothing under .git (no index refresh or lock, no fsmonitor cookie): the folder watch would see it,
 // and every refresh would start the next one. quotepath=off keeps non-ASCII names as they are.
@@ -23,6 +24,7 @@ const ROW = 26, INDENT = 14, BAR = 40, COUNTS = 70;
 const MAX_FILES = 5000, COUNT_UNTRACKED = 200;
 const POLL = 5000, SAFETY_POLL = 30000, SETTLE = 250;
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+const MOD = "ichor-difftree";
 const ICON = (name) => `mods/ichor-difftree/${name}.svg`;
 const MONO = ["MonaspiceNe Nerd Font", "MonaspiceNe Nerd Font Mono", "Monaspace Neon"];
 const join = (root, path) => `${root.endsWith("/") ? root : root + "/"}${path}`;
@@ -66,7 +68,9 @@ export default class DiffTree extends View {
     this.roots = new Map(); this.cache = new Map(); this.bases = new Map();
     this.repo = null; this.loc = null; this.lkey = null;
     this.loading = false; this.again = false; this.dirtyAt = 0; this.nextPoll = 0; this.notBefore = 0;
-    this.watch = null; this.timer = null;
+    this.watch = null; this.timer = null; this.expired = false;
+    // Out of sight for KEEP_MS: stop watching and drop every cached tree; render reads again.
+    this.keeper = new Keeper(MOD, () => this.expire());
     const installed = new Set(fonts());
     this.mono = MONO.find((f) => installed.has(f)) ?? /** @type {string | undefined} */ (settings().font_family) ?? "JetBrains Mono";
     if (checking()) return;
@@ -78,8 +82,20 @@ export default class DiffTree extends View {
         cx.notify();
       }
     });
+    this.keeper.start(cx);
     this.startTimer(cx);
     this.refresh(cx, true);
+  }
+
+  // Out of sight too long: let go of the repo and everything read from it.
+  expire() {
+    this.expired = true;
+    this.timer?.cancel(); this.timer = null;
+    this.watch?.pending?.cancel(); this.watch = null;
+    this.cache.clear(); this.roots.clear(); this.bases.clear();
+    this.repo = null; this.loc = null; this.lkey = null;
+    this.view = { kind: "loading" }; this.rows = [];
+    this.again = false; this.dirtyAt = 0; this.nextPoll = 0; this.notBefore = 0;
   }
 
   // Where to look: the focused terminal's folder. A focused mod pane (this tree, a file view) has no folder,
@@ -100,9 +116,9 @@ export default class DiffTree extends View {
     this.timer = cx.timer.every(1000, (cx) => this.tick(cx));
   }
 
-  // Runs once a second and only reads flags. Stops while the window is not visible; render starts it again.
+  // Runs once a second and only reads flags. Stops while out of sight (file events stay marked); render starts it again.
   tick(cx) {
-    if (window()?.visible === false) { this.timer?.cancel(); this.timer = null; return; }
+    if (!inSight(MOD)) { this.timer?.cancel(); this.timer = null; return; }
     if (this.loading) return;
     const now = Date.now();
     const settled = this.dirtyAt && now - this.dirtyAt >= SETTLE && now >= this.notBefore;
@@ -132,7 +148,7 @@ export default class DiffTree extends View {
   }
 
   refresh(cx, force = false) {
-    if (checking()) return;
+    if (checking() || this.expired) return;
     const loc = this.where(), lkey = JSON.stringify([loc.on, loc.cwd]);
     if (lkey !== this.lkey) { this.lkey = lkey; this.loc = loc; force = true; }
     // A forced refresh (new folder, new mode) waits for the running one; file events wait for the timer's backoff.
@@ -150,6 +166,7 @@ export default class DiffTree extends View {
         const finished = Date.now(), took = finished - started;
         this.loading = false;
         this.lastLoad = finished;
+        if (this.expired) return;
         // A slow repo waits longer between scans, as Changes does.
         // Bursts of file events (an agent writing) refresh at most every 1.5 s.
         this.notBefore = finished + (took < 300 ? 1500 : Math.min(60000, 5 * took));
@@ -327,11 +344,20 @@ export default class DiffTree extends View {
     cx.notify();
   }
 
+  async close() {
+    this.keeper.stop();
+    this.timer?.cancel();
+    this.watch?.pending?.cancel();
+    this.watch = null;
+  }
+
   render(cx) {
-    if (!checking()) {
+    if (!checking() && inSight(MOD)) {
+      this.expired = false;
+      this.keeper.start(cx);
       const loc = this.where();
       if (JSON.stringify([loc.on, loc.cwd]) !== this.lkey) this.refresh(cx);
-      if (!this.timer && window()?.visible !== false) { this.startTimer(cx); this.tick(cx); }
+      if (!this.timer) { this.startTimer(cx); this.tick(cx); }
     }
     const t = /** @type {Record<string, import("gpui-kit").Color>} */ (theme()), bare = props()?.bare === true, v = this.view;
     return v_flex().id("difftree").size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13)

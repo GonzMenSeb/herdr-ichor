@@ -18,7 +18,7 @@ Ichor is a full Herdr layout: a theme, a sidebar, a tab bar, a pane header and f
 <tr>
 <td width="33%" valign="top"><b>The logo is the status</b><br>Every agent shows its maker's own logo, small, with no status dot beside it. When it needs you, the logo beats.</td>
 <td width="33%" valign="top"><b>Git, inside the window</b><br>Commit graph, blame, a tree of what changed, and a read-only viewer with Neovim-style Ichor colours. They open on the files your agents just touched.</td>
-<td width="33%" valign="top"><b>Light until you look</b><br>A view starts the first time you open it. Until then it runs nothing, reads nothing and draws nothing.</td>
+<td width="33%" valign="top"><b>Light until you look</b><br>A view starts the first time you open it. It reads only while you can see it, and five minutes after you look away it lets go of the repo.</td>
 </tr>
 </table>
 
@@ -191,7 +191,9 @@ Herdr asks that a shared mod say what it runs. Ichor's mods run **`git` only**, 
 | `ichor-pane` | `git rev-parse` once per folder, to spot linked worktrees |
 | `ichor-side`, `ichor-tabs` | nothing beyond Herdr's own sidebar and tabs |
 
-Every git call uses `--no-optional-locks` and `core.fsmonitor=false`, so it never fights your own git commands. Local repos are watched for changes; remote ones are polled every 5 s, only while the window is visible.
+Every git call uses `--no-optional-locks` and `core.fsmonitor=false`, so it never fights your own git commands. Local repos are watched for changes; remote ones are polled every 5 s, only while that view is in sight.
+
+**Views let go when you look away.** A git view is out of sight when the window is hidden, when the panel is closed or shows another view, or when its pane sits in another tab. Out of sight it reads nothing and only notes that the repo changed. After 5 minutes out of sight it stops watching the repo and drops what it read; the next time you open it, it reads the repo again. The viewer comes back at the line you were on. To change the wait, edit `KEEP_MS` in each view's `sight.js`.
 
 ---
 

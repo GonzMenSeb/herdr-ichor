@@ -32,8 +32,9 @@ Left to right:
 - Changes tree: click a folder to fold it (remembered per repo); click a file to split the viewer right; right-click, Alt-click, the hover blame button or `b` split the blame right. Scope is remembered. Keys j/k, g/G, h/l, Enter/o/space, b, r, Escape.
 - Graph: follows the focused pane's folder and machine. Click a commit to open its message, author, date, full hash (click copies) and changed files under it; click a file to open it at that commit. Keys j/k, g/G, Enter/space, Escape, y (copy hash), r, h (back to the terminal).
 - Blame: hover lights the whole run; click selects the line and tints the commit's other lines in the gutter; the strip offers Show commit (a terminal below running `git show --stat --patch`) and File at commit. Keys j/k, ctrl-d/ctrl-u, g/G, n/p (next and previous run), Enter/o, s, Escape.
-- Viewer and blame reload when the file changes; the graph and tree when the repo changes. Remote repos poll every 5 to 6 s while the window is visible.
+- Viewer and blame reload when the file changes; the graph and tree when the repo changes. Remote repos poll every 5 to 6 s while the view is in sight.
 - Nothing in the git views runs before the person first opens them.
+- `sight.js` (in each git view): `inSight(mod)` is false when the window is hidden, the mod's layout block sits under a hidden node or an inactive stack child, or its pane is in another tab; when it can't find the mod it says true. Out of sight, polls and the tree's 1 s tick stop and file events only mark the view dirty. A `Keeper` checks every 30 s and, after `KEEP_MS` (5 min) out of sight, cancels the watches and drops the loaded data; `render` reads again when the view is back in sight (the viewer at the line it was on).
 
 ## Built from
 
@@ -54,7 +55,7 @@ Left to right:
 - Draw a `tint: false` icon with `image()`, not `svg()`: `svg()` turns a picture on a solid square into a blank tile.
 - A size loop rebuilds that one element each frame; keep it on the logo alone and only while blocked.
 - gpui-kit has no letter spacing; caps labels are untracked.
-- No `setTimeout`: animate with `.loop` and `.frames`, poll with `cx.timer.every` and cancel it when `window().visible` is false.
+- No `setTimeout`: animate with `.loop` and `.frames`, poll with `cx.timer.every` and cancel it when the view is out of sight (`window().visible` false, panel closed, another tab).
 - `git diff` against the working tree with index refresh off lists touched-but-unchanged files; Branch scope keeps only paths changed in a commit since the base or reported by status.
 - `--topo-order`, not `--date-order`, or a 368 px panel fills with parallel lanes.
 - Blame caps at 20,000 lines and cuts lines at 400 columns; the graph reads 400 commits; the tree 5,000 entries.
