@@ -282,7 +282,7 @@ export class AgentList {
       else groups.push({ id, label: byPriority ? sections[section] : agent.space_name, members: [item], state: byPriority ? section : null });
     }
     if (byPriority && !groups.length && ordered.length) return [h_flex().flex_none().h(30).pl(16).pr(10).items_center()
-      .text_size(12).text_color(t.dim).child("Nothing needs you. They're on their spaces above.")];
+      .text_size(12).text_color(t.dim).child(div().flex_1().min_w(0).truncate().child("Nothing needs you right now."))];
     return groups.flatMap(({ id, label, members, state }) => {
       const idle = state === "idle";
       const doneList = state === "done";
