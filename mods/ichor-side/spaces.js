@@ -495,7 +495,7 @@ export class SpaceList {
         .when(!collapsed, el => el.child(svg(m ? "mods/workspace-chrome/server.svg" : COLUMNS).size(15).flex_none().text_color(t.muted)))
         .when(collapsed, el => el.child(div().relative().flex_none().child(icon).when(Boolean(m), el => el.child(badge))))
         .when(!collapsed, el => el.child(div().min_w(0).truncate().child(m ?? "This computer"))
-          .when(Boolean(machine?.shadows_network), el => el.child(div().flex_none().px(4).rounded(4).border_1().border_color(t.border)
+          .when(Boolean(machine?.target || machine?.shadows_network), el => el.child(div().flex_none().px(4).rounded(4).border_1().border_color(t.border)
             .text_size(9).font_semibold().text_color(t.muted).child("SSH")))
           .child(div().flex_1())
           .when(!connected && !rebuilt && !login, el => el.child(div().flex_none().text_size(11).font_normal().text_color(t.dim).child((machine?.state ?? "asleep").replace(/_/g, " "))))
