@@ -23,6 +23,8 @@ const POLL_MS = 5000;
 const SEP = "\x1f", END = "\x1e";
 const ICON = "mods/ichor-graph";
 const MOD = "ichor-graph";
+// The code font ships in mods/ichor-side/fonts; the names it may be listed under.
+const MONO = ["MonaspiceNe Nerd Font", "MonaspiceNe NF", "MonaspiceNe Nerd Font Mono", "Monaspace Neon"];
 // Reads write nothing under .git (no index refresh or lock, no fsmonitor cookie),
 // so the folder watch never sees its own reads.
 const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "color.ui=never", "-c", "log.showSignature=false"];
@@ -234,7 +236,8 @@ export default class Graph extends View {
     this.token = 0;
     /** @type {Set<string>} */
     this.watchFailed = new Set();
-    this.mono = (fonts?.() ?? []).includes("MonaspiceNe Nerd Font") ? "MonaspiceNe Nerd Font" : String(settings()?.font_family ?? "monospace");
+    const have = new Set((fonts?.() ?? []).map((f) => f.toLowerCase()));
+    this.mono = MONO.find((f) => have.has(f.toLowerCase())) ?? String(settings()?.font_family ?? "monospace");
     // Out of sight for KEEP_MS: stop following the repo and drop the graph; render reads it again.
     this.keeper = new Keeper(MOD, () => this.expire());
     if (checking()) return;

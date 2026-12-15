@@ -55,3 +55,15 @@ Lucide (https://github.com/lucide-icons/lucide)
 
   mods/ichor-blame/icons/close.svg is Herdr's mods/pane/close.svg, a Lucide
   icon, copied unchanged. Full licence: licenses/LICENSE-Lucide.txt.
+
+
+Monaspace Neon, as MonaspiceNe Nerd Font (https://github.com/githubnext/monaspace,
+https://github.com/ryanoasis/nerd-fonts)
+
+  mods/ichor-side/fonts/MonaspiceNeNerdFont-{Regular,Italic,Bold,BoldItalic}.otf
+  are the Nerd Fonts build of Monaspace Neon 1.400, unmodified. Herdr loads
+  them from the mod's fonts/ folder for the terminals and the code views.
+  Licensed under the SIL Open Font License, Version 1.1:
+  mods/ichor-side/fonts/OFL-MonaspiceNe.txt and licenses/OFL-MonaspiceNe.txt.
+
+  Copyright (c) 2023, GitHub, with Reserved Font Name "Monaspace".

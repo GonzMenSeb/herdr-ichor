@@ -39,7 +39,7 @@ export function syntaxColors(p) {
   };
 }
 
-const PREFERRED = ["MonaspiceNe Nerd Font", "MonaspiceNe Nerd Font Mono", "Monaspace Neon", "Monaspace Neon Var"];
+const PREFERRED = ["MonaspiceNe Nerd Font", "MonaspiceNe NF", "MonaspiceNe Nerd Font Mono", "Monaspace Neon", "Monaspace Neon Var"];
 
 /** The code font: Monaspace Neon when installed, else the person's terminal font. Call from init. */
 export function pickCodeFont() {

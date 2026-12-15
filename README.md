@@ -144,7 +144,7 @@ Three rules hold everywhere:
 | Sheet (terminals, panels) | void `#0b0a0c`, 8 px corners, panes split by a 1 px seam `#2e292f` |
 | Active tab | void with a seam hairline that curves into the sheet through its feet |
 | UI type | Geist |
-| Code and terminal | MonaspiceNe Nerd Font (Monaspace Neon); Herdr falls back to JetBrains Mono if it isn't installed |
+| Code and terminal | MonaspiceNe Nerd Font (Monaspace Neon) 13 px, regular, line height 1.15. It ships inside the layout, so nothing needs installing |
 | Terminal padding | 8 px top and bottom, 14 px sides, so the first column lines up with the pane header |
 | Icons | 16 px grid, 1.5 px strokes, drawn for this layout where Herdr had none |
 
@@ -176,7 +176,7 @@ for m in mods/ichor-*; do herdr-app check ~/.config/herdr-app/$m; done
 
 Then pick **Ichor** in the layout menu. If you already have mods or a layout with these names, rename the new ones first; nothing here overwrites Herdr's own files.
 
-**Fonts (optional).** Install [Geist](https://vercel.com/font) and [MonaspiceNe Nerd Font](https://www.nerdfonts.com/font-downloads) for the look in the pictures. Both are free.
+**Nothing else to install.** The layout brings its whole look: the full palette in its own `colors` (so it looks right even if only `layouts/` and `mods/` are copied, as Herdr's gallery install does), the icons, and the terminal and code font in `mods/ichor-side/fonts/`, which Herdr loads by itself. Geist, the UI font, ships with Herdr. Restart Herdr once after copying, so it picks up the new font.
 
 ### What the mods run
 
@@ -228,8 +228,8 @@ run("pane.split", { direction: "right", mod: "ichor-blame",   // or "ichor-view"
 ```
 layouts/ichor.json        the layout (adapted from Herdr's main)
 layouts/ichor.svg         its picture in Herdr's layout menu
-themes/ichor.json         the Ichor theme: UI tokens and the 16 terminal colours
-mods/ichor-side/          sidebar: spaces, agents, top and footer; icons/ holds the four added logos
+themes/ichor.json         the same palette as a theme file, for Settings and other layouts
+mods/ichor-side/          sidebar: spaces, agents, top and footer; icons/ holds the four added logos, fonts/ the code font
 mods/ichor-tabs/          tab bar with the Files, Changes, Tree and Graph buttons
 mods/ichor-pane/          pane header with the worktree glyph
 mods/ichor-graph/         commit graph
@@ -252,6 +252,7 @@ They were made without a running Herdr. Each mod's real code was run against a m
 - **Herdr** ([herdrdev/herdr-app](https://github.com/herdrdev/herdr-app), Apache-2.0). `ichor-side`, `ichor-tabs` and `ichor-pane` are adapted from Herdr's `sheet-side`, `sheet-tabs` and `sheet-pane`, and `layouts/ichor.json` from its `main` layout, all at 0.1.21. Each changed file says what changed at its top.
 - **vscode-gitblame** by Wade Anderson, maintained by [Sertion](https://github.com/Sertion/vscode-gitblame) (MIT). The blame parser and the age and date helpers in `mods/ichor-blame/vendor/gitblame/` are ported from v14.0.0.
 - **Agent logos** are the agents' own marks, which are their owners' trademarks. Most come through Herdr ([LobeHub icons](https://github.com/lobehub/lobe-icons), MIT, and the agents' own marks); Qwen Code, Cline, Devin and Kilo Code are bundled in `mods/ichor-side/icons/` from LobeHub icons 1.107.0 (MIT). Glyphs are [Lucide](https://lucide.dev) (ISC, with MIT Feather-derived icons).
+- **Monaspace Neon** by GitHub Next, in its [Nerd Fonts](https://www.nerdfonts.com) build MonaspiceNe Nerd Font 1.400, bundled unmodified in `mods/ichor-side/fonts/` under the SIL Open Font License 1.1.
 - Ichor's own work is **MIT**, © 2026 Sebastián Mendoza González. Files adapted from Herdr stay under **Apache-2.0**.
 
 See [LICENSE](LICENSE), [LICENSE-APACHE](LICENSE-APACHE), [NOTICE](NOTICE) and [licenses/](licenses/) for the full texts.

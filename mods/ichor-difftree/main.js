@@ -26,7 +26,7 @@ const POLL = 5000, SAFETY_POLL = 30000, SETTLE = 250;
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const MOD = "ichor-difftree";
 const ICON = (name) => `mods/ichor-difftree/${name}.svg`;
-const MONO = ["MonaspiceNe Nerd Font", "MonaspiceNe Nerd Font Mono", "Monaspace Neon"];
+const MONO = ["MonaspiceNe Nerd Font", "MonaspiceNe NF", "MonaspiceNe Nerd Font Mono", "Monaspace Neon"];
 const join = (root, path) => `${root.endsWith("/") ? root : root + "/"}${path}`;
 const rowKey = (row) => `${row.node.type}:${row.node.path}`;
 const grouped = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");

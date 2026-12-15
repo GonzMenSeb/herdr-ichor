@@ -39,8 +39,8 @@ Left to right:
 
 ## Built from
 
-- `layouts/ichor.json`: Herdr's `main` (0.1.21) cloned, `title "Ichor"`, `theme "ichor"`, `ui_font "Geist"`, `font "MonaspiceNe Nerd Font"`, `terminal_padding [8, 14]`, every radius 8. Sidebar blocks use `ichor-side` with `props.part` top, spaces, agents, foot; the tabs block `ichor-tabs`; the pane frame header `ichor-pane` 32 px; the panel stack `files`, `changes`, then `{id: "tree", mod: "ichor-difftree", props: {bare: true}}` and `{id: "graph", mod: "ichor-graph", props: {bare: true}}`. The `space_marks` option's colour choice is labelled "Dot".
-- `themes/ichor.json`: the colours above as Herdr tokens (`chrome` crypt, `surface` crypt, `raised` smoke, `border` seam, `muted` fog, `dim` mute, `accent` ivory, `working` arterial, `blocked` alarm, `done` ivory, `idle` mute) and the 16 terminal colours.
+- `layouts/ichor.json`: Herdr's `main` (0.1.21) cloned, `title "Ichor"`, `theme "ichor"`, `ui_font "Geist"`, `font "MonaspiceNe Nerd Font"`, `font_size 13`, `font_weight 400`, `font_weight_bold 700`, `terminal_line_height 1.15`, `terminal_padding [8, 14]`, every radius 8. Sidebar blocks use `ichor-side` with `props.part` top, spaces, agents, foot; the tabs block `ichor-tabs`; the pane frame header `ichor-pane` 32 px; the panel stack `files`, `changes`, then `{id: "tree", mod: "ichor-difftree", props: {bare: true}}` and `{id: "graph", mod: "ichor-graph", props: {bare: true}}`. The `space_marks` option's colour choice is labelled "Dot".
+- The layout root's `colors` holds the whole palette (every panel token, `background`, `terminal_foreground`, `selection`, `cursor`, `ring` and `ansi0`–`ansi15`), so the look needs no theme file. `themes/ichor.json` repeats it as a theme: the colours above as Herdr tokens (`chrome` crypt, `surface` crypt, `raised` smoke, `border` seam, `muted` fog, `dim` mute, `accent` ivory, `working` arterial, `blocked` alarm, `done` ivory, `idle` mute) and the 16 terminal colours.
 - `ichor-side`, `ichor-tabs`, `ichor-pane`: Herdr's `sheet-side`, `sheet-tabs`, `sheet-pane` with the look above. Logos come from each program's `icon`: `image()` for pictures (`tint: false`), `svg()` in the text colour for marks. `programs.ichor.json` adds Qwen Code, Cline, Devin and Kilo Code (logos in `mods/ichor-side/icons/`, LobeHub MIT) and Aider and Droid (Herdr's generic mark). `ichor-pane` runs `git rev-parse --git-dir` and `--git-common-dir` once per folder to spot linked worktrees.
 - `ichor-difftree`: `git status --porcelain=v2 -z`, `git diff --numstat -z` (with `--cached`, `HEAD`, or a merge base), `git for-each-ref`, `git merge-base`, `git grep --untracked -c` for new files' line counts; `watchFolder` on the repo.
 - `ichor-graph`: `git log --topo-order -n 400`, `rev-parse`, `symbolic-ref`, `for-each-ref`, `worktree list --porcelain`, `rev-list --left-right --count`, `show-ref --head`, `show -s`, `diff-tree`; lanes from a pure `assignLanes()`; paths with `PathBuilder.stroke()` and `window.paint_path`; `watchFolder` on the git common dir.
@@ -52,6 +52,7 @@ Left to right:
 
 ## Watch out
 
+- The root `colors` override every theme colour, so Herdr's theme picker changes nothing while Ichor is shown. That is on purpose: the layout looks the same on any install. Remove `colors` from the root to let the picker work.
 - A container with `corners` may not have a border, so the sheet has none; the seam comes from the pane gaps and the active tab's feet.
 - Draw a `tint: false` icon with `image()`, not `svg()`: `svg()` turns a picture on a solid square into a blank tile.
 - A size loop rebuilds that one element each frame; keep it on the logo alone and only while blocked.
@@ -61,7 +62,7 @@ Left to right:
 - `--topo-order`, not `--date-order`, or a 368 px panel fills with parallel lanes.
 - Blame caps at 20,000 lines and cuts lines at 400 columns; the graph reads 400 commits; the tree 5,000 entries.
 - `terminal.open` has no machine argument: Show commit on a remote space opens on the focused space's machine.
-- Assumes `git` on the PATH. Without Monaspace, terminals use JetBrains Mono.
+- Assumes `git` on the PATH. The code font ships in `mods/ichor-side/fonts/` (MonaspiceNe Nerd Font Regular, Italic, Bold, Bold Italic; OFL); Herdr loads a mod's `fonts/` at start, so restart once after installing. Geist ships with Herdr.
 
 ## Done when
 
