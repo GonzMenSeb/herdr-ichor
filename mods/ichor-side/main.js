@@ -14,7 +14,7 @@ import { agents, checking, hc, layout, openOverlay, props, run, setShared, share
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, icon } from "./menus.js";
 import { SpaceList } from "./spaces.js";
-import { COLUMNS, SUN, heading } from "./ichor.js";
+import { COLUMNS, GEAR, heading } from "./ichor.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
 
 export default class SheetSide extends View {
@@ -100,7 +100,7 @@ export default class SheetSide extends View {
     const openMachines = () => openOverlay({ mod: "ichor-side", kind: "popup", width: 220, height: 320,
       props: { menu: "machines" } });
     const { app, mode } = updates();
-    const settings = this.button(t, "sheet-settings", SUN, "Settings", () => run("app.settings"), { size: 12, color: t.muted })
+    const settings = this.button(t, "sheet-settings", GEAR, "Settings", () => run("app.settings"), { size: 13, color: t.muted })
       .relative().when(Boolean(app.ready || (app.available && !(mode === "auto" && app.downloading))), el => el.child(div().absolute().top(3).right(3).size(5).rounded_full().bg(t.accent)));
     if (narrow) return h_flex().size_full().items_center().justify_center()
       .child(this.button(t, "sheet-machines", machine ? "server" : COLUMNS, label, openMachines, { size: 13, color: t.muted }).w(22))
