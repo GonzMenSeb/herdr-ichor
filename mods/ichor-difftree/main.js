@@ -64,7 +64,7 @@ export default class DiffTree extends View {
     /** @type {any} */ this.view = { kind: "loading" };
     /** @type {any[]} */ this.rows = [];
     this.collapsed = new Set();
-    this.cursor = null; this.hover = null;
+    this.cursor = null; this.hover = null; this.blameClick = false;
     this.roots = new Map(); this.cache = new Map(); this.bases = new Map();
     this.repo = null; this.loc = null; this.lkey = null;
     this.loading = false; this.again = false; this.dirtyAt = 0; this.nextPoll = 0; this.notBefore = 0;
@@ -372,12 +372,12 @@ export default class DiffTree extends View {
 
   header(t, v) {
     const files = v.files?.length ?? 0;
-    return h_flex().h(32).flex_none().px(12).gap(10).items_center()
+    return h_flex().h(32).flex_none().px(12).gap(8).items_center().border_b(1).border_color(t.hover)
       .child(div().text_size(11).font_medium().text_color(t.muted).child("CHANGES TREE"))
       .child(div().flex_1())
       .when(v.kind === "tree" || v.kind === "clean", (el) => el
-        .child(div().text_size(11).text_color(t.muted).child(plural(files, "file")))
-        .child(h_flex().gap(6).font_family(this.mono).text_size(11)
+        .child(div().text_size(12).text_color(t.foreground).child(plural(files, "file")))
+        .child(h_flex().gap(7).font_family(this.mono).text_size(11)
           .when(v.add > 0, (el) => el.child(div().text_color(t.ansi2).child(`+${grouped(v.add)}`)))
           .when(v.del > 0, (el) => el.child(div().text_color(t.ansi1).child(`−${grouped(v.del)}`)))));
   }
@@ -389,20 +389,19 @@ export default class DiffTree extends View {
     else if (b) {
       label = b.head ?? (b.oid ? `detached ${b.oid.slice(0, 7)}` : "no commits");
       const ab = [b.ahead ? `↑${b.ahead}` : "", b.behind ? `↓${b.behind}` : ""].filter(Boolean).join(" ");
-      if (ab) label += `  ${ab}`;
+      if (ab) label += ` ${ab}`;
       hint = b.upstream ? `Tracking ${b.upstream}` : "No upstream";
     }
-    return h_flex().h(32).flex_none().px(12).gap(8).items_center().border_b(1).border_color(t.border)
-      .child(h_flex().h(22).p(2).gap(2).flex_none().rounded(6).border_1().border_color(t.border).children(MODES.map(([mode, name]) => {
+    return h_flex().h(32).flex_none().px(10).pt(1).gap(8).items_center().border_b(1).border_color(t.hover)
+      .child(h_flex().h(26).p(2).gap(2).flex_none().rounded(6).border_1().border_color(t.border).children(MODES.map(([mode, name]) => {
         const on = this.mode === mode;
-        return div().id(`mode-${mode}`).h_full().px(8).flex().items_center().rounded(4).text_size(11).cursor_pointer()
+        return div().id(`mode-${mode}`).h_full().px(7).flex().items_center().rounded(4).text_size(12).cursor_pointer()
           .when(on, (el) => el.bg(t.raised).text_color(t.foreground))
           .when(!on, (el) => el.text_color(t.muted).hover((s) => s.text_color(t.foreground)))
           .on_click((_e, cx) => this.setMode(mode, cx))
           .child(name);
       })))
-      .child(div().flex_1())
-      .when(Boolean(label), (el) => el.child(div().id("ref").min_w(0).truncate().font_family(this.mono).text_size(11).text_color(t.dim)
+      .when(Boolean(label), (el) => el.child(div().id("ref").ml_auto().min_w(0).truncate().font_family(this.mono).text_size(11).text_color(t.dim)
         .when(Boolean(hint), (d) => d.tooltip(hint)).child(label)));
   }
 
@@ -414,13 +413,37 @@ export default class DiffTree extends View {
     return div().flex_none().px(12).py(6).border_t(1).border_color(t.border).text_size(11).text_color(t.dim).child(parts.join(" · "));
   }
 
+  zoom() { return Number(settings()?.zoom) || 1; }
+
   body(t, v) {
     if (v.kind !== "tree") return this.empty(t, v);
-    return div().flex_1().min_h(0).relative()
+    return div().id("difftree-body").flex_1().min_h(0).relative()
+      .on_mouse_move((e, cx) => this.track(e.local_position.y / this.zoom(), cx))
+      .on_hover((h, cx) => { if (!h && this.hover) { this.hover = null; cx.notify(); } })
+      // A row's click (on_item_click) does not say which modifiers were held or whether it hit the blame button.
+      .on_mouse_down("left", (e) => {
+        const m = e.modifiers, z = this.zoom(), x = (e.local_position?.x ?? 0) / z, w = (e.bounds?.width ?? 0) / z;
+        this.blameClick = Boolean(m.alt || m.control || m.platform) || (this.hover !== null && x >= w - 32 && x <= w - 10);
+      })
       .child(v_virtual_list("difftree-rows", this.rows.length, ROW, (i) => rowKey(this.rows[i]),
         (range) => this.rows.slice(range.start, range.end).map((row) => this.row(row, t, v)))
-        .track_scroll(this.scroll).absolute().top(4).bottom(4).left(0).right(0))
+        .track_scroll(this.scroll).absolute().top(4).bottom(4).left(0).right(0)
+        .on_item_click((key, cx) => { const blame = this.blameClick; this.blameClick = false; this.pick(key, blame, cx); })
+        .on_item_secondary_click((key, _e, cx) => this.pick(key, true, cx)))
       .child(Scrollbar.vertical("difftree-rows").viewport_from_layout().absolute().inset_0());
+  }
+
+  track(y, cx) {
+    const row = this.rows[Math.floor((y - 4 + this.scroll.offset().y) / ROW)];
+    const key = row && y >= 4 ? rowKey(row) : null;
+    if (key !== this.hover) { this.hover = key; cx.notify(); }
+  }
+
+  pick(key, blame, cx) {
+    const row = this.rows.find((r) => rowKey(r) === key);
+    if (!row) return;
+    this.handle.focus();
+    this.activate(row, blame && row.node.type === "file", cx);
   }
 
   empty(t, v) {
@@ -465,11 +488,6 @@ export default class DiffTree extends View {
     const base = h_flex().id(key).h(ROW).flex_none().mx(4).pr(6).relative().items_center().rounded(6).cursor_pointer()
       .when(selected, (el) => el.bg(t.selected))
       .when(!selected, (el) => el.hover((s) => s.bg(t.hover)))
-      .on_hover((h, cx) => {
-        if (h) this.hover = key; else if (this.hover === key) this.hover = null;
-        cx.notify();
-      })
-      .on_click((e, cx) => { this.handle.focus(); this.activate(row, node.type === "file" && (e.modifiers.alt || e.modifiers.control || e.modifiers.platform), cx); })
       .when(selected, (el) => el.child(div().absolute().left(0).top(6).w(2).h(ROW - 12).rounded(1).bg(t.accent)))
       .children(this.guides(row.depth, t));
 
@@ -495,14 +513,13 @@ export default class DiffTree extends View {
 
     return base
       .when(Boolean(tip), (el) => el.tooltip(tip))
-      .on_mouse_down("right", (_e, cx) => { this.handle.focus(); this.activate(row, true, cx); })
       .child(div().w(INDENT).flex_none())
       .child(div().w(16).flex_none().flex().items_center().justify_center().font_family(this.mono).text_size(11).font_medium().text_color(color)
         .child(f.status))
       .child(h_flex().flex_1().min_w(0).ml(6).gap(6).items_center()
         .child(label)
         .when(Boolean(origin), (el) => el.child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.dim).child(`← ${origin}`))))
-      .when(v.mode === "both" || v.mode === "branch", (el) => el.child(this.stageDot(f, t)))
+      .child(this.stageDot(f, t))
       .child(f.binary ? this.note("bin", t) : f.fresh && !f.counted ? this.note("new", t) : this.counts(f.add, f.del, t, false))
       .child(div().w(BAR + 10).pl(10).flex_none().h_full().flex().items_center().justify_end()
         .child(hovered && !deleted ? this.blameButton(row, t) : this.bar(f, t, v.max)));
@@ -519,7 +536,7 @@ export default class DiffTree extends View {
     const tip = f.staged && f.unstaged ? "Partly staged" : f.staged ? "Staged" : f.fresh ? "Untracked" : "Not staged";
     const dot = f.staged && !f.unstaged
       ? div().size(6).rounded_full().bg(t.muted)
-      : div().size(7).rounded_full().border_1().border_color(t.muted).flex().items_center().justify_center()
+      : div().size(7).rounded_full().border_1().border_color(f.staged ? t.muted : t.dim).flex().items_center().justify_center()
         .when(f.staged, (el) => el.child(div().size(3).rounded_full().bg(t.muted)));
     return box.child(div().id(`dot-${f.path}`).size(12).flex().items_center().justify_center().tooltip(tip).child(dot));
   }
@@ -535,8 +552,6 @@ export default class DiffTree extends View {
   blameButton(row, t) {
     return div().id(`blame-${row.node.path}`).w(22).h(20).flex_none().rounded(4).flex().items_center().justify_center()
       .hover((s) => s.bg(t.raised)).tooltip("Blame")
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click((_e, cx) => { cx.stop_propagation(); this.activate(row, true, cx); })
       .child(svg(ICON("blame")).size(13).text_color(t.muted));
   }
 }
