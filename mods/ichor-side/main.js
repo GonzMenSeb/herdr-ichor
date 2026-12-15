@@ -1,6 +1,8 @@
 // Adapted from Herdr's mods/sheet-side (Apache-2.0), main.js, Herdr 0.1.21.
-// Changes: the Spaces and Agents headings are small caps in fog (11 px), the
-// agent count in mute and "need you" in alarm; buttons and rows use 6 px
+// Changes: the Spaces and Agents headings are sentence case at 12.5 px in a
+// quiet grey with their count a step fainter and a hairline running to their
+// buttons, and "need you" in alarm; the spaces list has no gap between rows
+// (machine cards space themselves); buttons and rows use 6 px
 // corners; the search field is a magnifier and its words, no shortcut; the
 // toggle, This computer and Settings use Ichor's columns and sun glyphs in fog;
 // no line over the footer (the layout draws it); the machines popup opens this
@@ -12,7 +14,7 @@ import { agents, checking, hc, layout, openOverlay, props, run, setShared, share
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, icon } from "./menus.js";
 import { SpaceList } from "./spaces.js";
-import { caps, COLUMNS, SUN } from "./ichor.js";
+import { COLUMNS, SUN, heading } from "./ichor.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
 
 export default class SheetSide extends View {
@@ -85,17 +87,11 @@ export default class SheetSide extends View {
 
   // "Agents 12": the window has no status row to count them. Grouped by space, no
   // "Needs you" group says how many need you, so the heading does.
-  agentsTitle(t) {
+  agentsHeading(t) {
     const list = agents();
     const needs = groupedBySpace() ? list.filter(a => a.status === "blocked").length : 0;
-    return h_flex().gap(6).items_center().child(caps("Agents"))
-      .when(list.length > 0, el => el.child(div().text_color(t.dim).child(String(list.length))))
-      .when(needs > 0, el => el.child(div().font_normal().text_color(t.blocked).child(`${needs} ${needs === 1 ? "needs" : "need"} you`)));
-  }
-
-  heading(t, title) {
-    return h_flex().h(24).flex_none().ml(8).pl(8).mr(10).items_center().justify_between()
-      .text_size(11).font_medium().text_color(t.muted).child(typeof title === "string" ? caps(title) : title);
+    const el = heading(t, "Agents", list.length || null);
+    return needs > 0 ? el.child(div().flex_none().text_size(11.5).text_color(t.blocked).child(`${needs} ${needs === 1 ? "needs" : "need"} you`)) : el;
   }
 
   footer(t, narrow) {
@@ -144,10 +140,9 @@ export default class SheetSide extends View {
         if (e.pressed_button !== "left") this.cancelSpaceDrag(cx);
       })
       .when(searchRow, el => el.child(h_flex().flex_none().pl(12).pr(10).child(this.search(t))))
-      .child(this.heading(t, narrow ? "" : "Spaces").mt(10)
-        .when(narrow, el => el.justify_center().mx(0).px(0))
+      .child((narrow ? h_flex().h(24).flex_none().items_center().justify_center() : heading(t, "Spaces", allSpaces.length).mb(6)).mt(10)
         .child(this.button(t, "sheet-new-space", "plus", "New space", () => run("space.new"))))
-      .child(v_flex().id("sheet-spaces").flex_1().min_h(0).px(narrow ? 0 : 8).gap(narrow ? 0 : 2)
+      .child(v_flex().id("sheet-spaces").flex_1().min_h(0).px(narrow ? 0 : 8)
         .overflow_y_scrollbar().mode("hover").track_scroll(this.scroll)
         .on_size_change((_size, cx) => {
           if (this.spaces.activeAt < 0) return;
@@ -183,7 +178,7 @@ export default class SheetSide extends View {
       `Sort agents: ${grouped ? "Grouped by space" : "Priority"}`,
       () => openOverlay({ mod: "agents", kind: "popup", width: 200, height: 140, props: { sortMenu: true } }), { size: 13, color: t.muted });
     return v_flex().size_full().min_h(0).text_size(13)
-      .when(!narrow, el => el.child(this.heading(t, this.agentsTitle(t)).mt(11).h(22).child(sort)))
+      .when(!narrow, el => el.child(this.agentsHeading(t).mt(11).mb(2).child(sort)))
       .when(!narrow && agents().length === 0, el => el.child(div().px(16).text_size(12).line_height("18px").text_color(t.dim)
         .tooltip("Older versions and agents inside tmux may not report it.")
         .child("Agents show up here once they report their status.")))

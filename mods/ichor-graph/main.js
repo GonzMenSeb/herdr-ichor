@@ -46,7 +46,8 @@ function location() {
   return { cwd: pane?.cwd || f?.cwd || space?.folder || null, on };
 }
 
-// Colours: lanes take the theme's ansi hues, pulled toward its muted grey so the graph stays calm.
+// Colours: the design system's reds and greys. HEAD's line is the theme's working red, other lines
+// cycle bone, a darker blood red, fog and mute, so the graph reads in the same hues as the rest.
 function hex(c) {
   const m = /^#?([0-9a-f]{6})/i.exec(String(c ?? ""));
   return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null;
@@ -56,11 +57,28 @@ function mix(a, b, amount) {
   if (!x || !y) return a;
   return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * amount).toString(16).padStart(2, "0")).join("");
 }
-function palette(t) {
-  const calm = (c) => mix(c, t.muted, 0.22);
-  return [t.foreground, calm(t.ansi4), calm(t.ansi5), calm(t.ansi2), calm(t.ansi3), calm(t.ansi6), t.muted];
+// #rrggbb plus an alpha byte; a colour that is not plain #rrggbb comes back unchanged.
+function alpha(c, a) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(c ?? ""));
+  return m ? `#${m[1]}${Math.round(a * 255).toString(16).padStart(2, "0")}` : c;
 }
-const laneColor = (pal, id) => id === 0 ? pal[0] : pal[1 + ((id - 1) % (pal.length - 1))];
+function palette(t) {
+  const red = t.working ?? t.accent;
+  return [red, t.ansi7 ?? t.foreground, mix(red, t.background, 0.25), t.muted, t.dim];
+}
+const laneSlot = (pal, id) => id === 0 ? 0 : 1 + ((id - 1) % (pal.length - 1));
+const laneColor = (pal, id) => pal[laneSlot(pal, id)];
+// Branch pills wear their lane: the two reds get a tinted fill and ring, the greys a quiet one.
+function pillTone(t, pal, id) {
+  const slot = laneSlot(pal, id), c = pal[slot];
+  switch (slot) {
+    case 0: return { bg: alpha(c, 0.2), fg: mix(c, t.accent, 0.8), ring: alpha(c, 0.55) };
+    case 2: return { bg: alpha(c, 0.28), fg: mix(c, t.accent, 0.6), ring: alpha(c, 0.6) };
+    case 1: return { bg: t.raised, fg: t.foreground, ring: mix(t.border, t.muted, 0.15) };
+    case 3: return { bg: mix(t.hover, t.raised, 0.5), fg: mix(t.muted, t.foreground, 0.3), ring: t.border };
+    default: return { bg: t.hover, fg: t.muted, ring: t.border };
+  }
+}
 
 function age(seconds) {
   const s = Math.max(0, Date.now() / 1000 - seconds);
@@ -583,24 +601,26 @@ export default class Graph extends View {
     }
     const g = this.graph.rows[item.i], c = this.commits[item.i];
     const isHead = c.hash === this.headHash, merge = g.merge && !isHead;
-    const size = isHead ? 11 : merge ? 9 : 8;
+    const size = isHead ? 10 : merge ? 9 : 8;
     const gap = isHead ? 7 : merge ? 6 : 4;
     const color = laneColor(pal, g.color);
     const x = laneX(g.lane);
     const dot = div().absolute().left(x - size / 2).top(MID - size / 2).w(size).h(size).rounded_full();
     return cell.children(lanePaths(g, pal, gap)).child(
-      isHead ? dot.border_2().border_color(t.accent)
+      isHead ? dot.border_2().border_color(t.accent).bg(t.background)
         : merge ? dot.border(1.5).border_color(color)
           : dot.bg(color));
   }
 
-  pill(ref, t, selected) {
+  pill(ref, t, tone, selected) {
     const base = h_flex().h(17).flex_none().items_center().gap(4).text_size(11).rounded(4);
     if (ref.kind === "remote") return base.px(1).text_color(t.muted).child(div().max_w(132).truncate().child(ref.name));
-    if (ref.kind === "tag") return base.px(1).text_color(t.ansi3).child(div().max_w(100).truncate().child(ref.name));
+    if (ref.kind === "tag") return base.px(5).border_1().border_color(t.border).text_color(t.muted)
+      .child(div().max_w(100).truncate().child(ref.name));
     const head = ref.kind === "head";
-    // On a selected row (smoke) the pill steps up to the seam grey so it stays a pill.
-    return base.px(6).bg(selected ? t.border : t.raised).text_color(head ? t.accent : t.foreground)
+    // On a selected row (smoke) a grey pill steps up to the seam grey so it stays a pill.
+    const bg = selected && tone.bg === t.raised ? t.border : tone.bg;
+    return base.px(6).bg(bg).border_1().border_color(tone.ring).text_color(head ? t.accent : tone.fg)
       .when(head, (el) => el.font_semibold())
       .when(Boolean(ref.worktree), (el) => el.child(svg(`${ICON}/worktree.svg`).size(11).flex_none().text_color(t.muted)))
       .child(div().max_w(120).truncate().child(ref.name))
@@ -612,17 +632,18 @@ export default class Graph extends View {
     let refs = this.refs.get(c.hash) ?? [];
     if (c.hash === this.headHash && !this.branch) refs = [{ kind: "head", name: "HEAD" }, ...refs];
     const shown = refs.slice(0, 2), more = refs.length - shown.length;
+    const lane = this.graph.rows[item.i]?.color ?? 0, tone = pillTone(t, pal, lane);
     return h_flex().h(ROW).w_full().relative().items_center().pr(8).rounded(6).cursor_pointer()
       .when(selected, (el) => el.bg(t.selected))
       .when(!selected, (el) => el.hover((s) => s.bg(t.hover)))
       .child(this.laneCell(item, t, pal, width))
       .child(h_flex().flex_1().min_w(0).gap(5).items_center()
-        .children(shown.map((r) => this.pill(r, t, selected)))
+        .children(shown.map((r) => this.pill(r, t, tone, selected)))
         .when(more > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.muted).child(`+${more}`)))
         .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).child(c.subject || " ")))
       .child(div().flex_none().ml(8).font_family(this.mono).text_size(11).text_color(t.dim).child(c.hash.slice(0, 7)))
       .child(div().w(30).flex_none().text_right().text_size(11).text_color(t.muted).child(age(c.at)))
-      .when(selected, (el) => el.child(div().absolute().left(0).top(6).w(2).h(ROW - 12).rounded(1).bg(t.accent)));
+      .when(selected, (el) => el.child(div().absolute().left(0).top(6).w(2).h(ROW - 12).rounded(1).bg(laneColor(pal, lane))));
   }
 
   // A detail row: the lanes carry on at left, the block sits right of them.

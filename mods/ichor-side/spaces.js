@@ -1,14 +1,15 @@
 // Adapted from Herdr's mods/sheet-side (Apache-2.0), spaces.js, Herdr 0.1.21.
-// Changes: a space's mark is a 7 px round dot in mute (fog on the selected
-// space), as in the Ichor design chart; names are bone, ivory when selected.
-// The six colour choices in shared "space.colors" become six Ichor greys taken
-// from the theme (bone, fog, mute, ivory and two steps between) and show only
-// in Letter marks, so other layouts keep their choice; Letter marks are the letter in that grey on a smoke square; a worktree space
-// shows the Ichor worktree glyph in fog; a machine's connection dot is grey
-// (fog connected, a mute ring when not); This computer shows the columns glyph;
-// a worktree row is fog with its branch in mute right after the name, and
-// ahead/behind counts are fog; rows use 6 px corners; the space menu
-// opens this mod. Behaviour (git, ordering, drags, folds, menus) is unchanged.
+// Changes, as in the Ichor design chart: each machine's spaces sit in a card
+// (a 9 px rounded panel a shade above the sidebar) whose header shows the
+// machine's glyph, name, SSH pill, space count, connection dot (lichen when
+// connected, a mute ring when not) and fold chevron, over a hairline. A space
+// is marked by an 18 px letter tile in one of six deep hues (oxblood, ink,
+// moss, wine, umber, teal), the colour choice in shared "space.colors"; names
+// are bone, ivory when selected, where the tile gets a faint ivory ring. A
+// worktree row hangs off its checkout's tile by a seam-grey elbow, with the
+// branch glyph, its name in fog and the branch in mute. Ahead counts are fog,
+// behind counts mute. The folded rail shows the same tiles. Behaviour (git,
+// ordering, drags, folds, menus) is unchanged.
 //
 // Workspace spaces adapted from Herdr's shipped spaces mod. Worktrees sit under their checkout,
 // grouped by machine when more than one is known. After a space's name, the repo
@@ -18,7 +19,7 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
-import { COLUMNS, DOT, RING, WORKTREE } from "./ichor.js";
+import { COLUMNS, WORKTREE, alpha, mix, tones } from "./ichor.js";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 // `ps`: panes(), read once by the caller (each read copies every pane).
@@ -73,36 +74,40 @@ async function both(a, b) {
 }
 
 // The keys are Herdr's colour names, kept so "space.colors" (shared by every
-// layout) stays valid; Ichor draws each as a grey. The order puts far-apart
-// greys next to each other: spaces get the least used one, first in this order.
+// layout) stays valid; Ichor draws each as a deep tile with a light letter. The
+// order puts far-apart hues next to each other: spaces get the least used one,
+// first in this order.
 export const PALETTE = [
-  ["ansi6", "Bone"], ["ansi3", "Fog"], ["ansi4", "Mute"],
-  ["ansi5", "Ivory"], ["ansi2", "Pale"], ["ansi1", "Stone"],
+  ["ansi1", "Oxblood"], ["ansi4", "Ink"], ["ansi2", "Moss"],
+  ["ansi5", "Wine"], ["ansi3", "Umber"], ["ansi6", "Teal"],
 ];
 export const DEFAULT_COLOR = PALETTE[0][0];
-const lettersOn = () => layoutOptions().space_marks === "letter";
-const mixHex = (a, b, weight) => /^#[0-9a-f]{6}/i.test(a) && /^#[0-9a-f]{6}/i.test(b) ? "#" + [1, 3, 5].map(i => {
-  const from = parseInt(a.slice(i, i + 2), 16), to = parseInt(b.slice(i, i + 2), 16);
-  return Math.round(from + (to - from) * weight).toString(16).padStart(2, "0");
-}).join("") : a;
-// From the theme's neutrals, so another theme gets its own greys.
-const GREYS = {
-  ansi6: t => t.foreground,
-  ansi3: t => t.muted,
-  ansi4: t => t.dim,
-  ansi5: t => t.accent,
-  ansi2: t => mixHex(t.foreground, t.muted, 0.5),
-  ansi1: t => mixHex(t.muted, t.dim, 0.5),
+// [tile, letter] for each colour, from the design chart.
+const TILES = {
+  ansi1: ["#4a0d14", "#e8a0a5"],
+  ansi2: ["#22301b", "#a9c494"],
+  ansi3: ["#3d2a10", "#e2b878"],
+  ansi4: ["#1f2747", "#a7b4e6"],
+  ansi5: ["#3d1835", "#e0a1cf"],
+  ansi6: ["#14302f", "#95cbc8"],
 };
-// The grey a space shows, as a dot or as its letter: the swatches in its menu use the same one.
-export const markFill = (t, color) => colorFill(t, color);
-// The space's first letter (or leading emoji) in its grey on a smoke square.
-const letterMark = (t, name, fill, size, text) => h_flex().size(size).flex_none().rounded(5).bg(t.raised)
-  .items_center().justify_center().text_size(text).font_bold().text_color(fill)
-  .child(EMOJI.exec(name)?.[0] ?? ([...name][0]?.toUpperCase() ?? "?"));
-
-const colorFill = (t, color) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)
-  ? color : (GREYS[color] ?? GREYS[DEFAULT_COLOR])(t);
+// A space's tile and letter colours; a colour given as #rrggbb gets a tile
+// mixed from it, so a choice made in another layout still shows.
+export function tileColors(t, color) {
+  if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) {
+    return { tile: mix(color, t.background, 0.72), letter: mix(color, t.accent, 0.55) };
+  }
+  const [tile, letter] = TILES[color] ?? TILES[DEFAULT_COLOR];
+  return { tile, letter };
+}
+// The space's first letter (or leading emoji) on its tile. `ring`: the selected space.
+export function spaceTile(t, name, color, size = 18, text = 10.5, ring = false) {
+  const c = tileColors(t, color);
+  return h_flex().size(size).flex_none().rounded(size >= 16 ? 5 : 3.5).bg(c.tile)
+    .when(ring, el => el.border_1().border_color(alpha(t.accent, 0.35)))
+    .items_center().justify_center().text_size(text).font_semibold().text_color(c.letter)
+    .child(EMOJI.exec(name)?.[0] ?? ([...name][0]?.toUpperCase() ?? "?"));
+}
 
 // Keep the whole leading emoji in the avatar (same rule in spaces and picker).
 // Newer pictographs such as 🖥 may be drawn as emoji without VS16. A trailing
@@ -432,9 +437,16 @@ export class SpaceList {
     const rows = this.ordered(sp, ms);
     const fromIndex = this.pressed === null ? -1 : sp.findIndex(s => s.id === this.pressed);
     const draw = r => {
-      const fill = markFill(t, colors[r.w.id]);
-      return collapsed ? this.compact(r, t, fill) : this.row(r, t, fill, fromIndex, sp);
+      const color = colors[r.w.id];
+      return collapsed ? this.compact(r, t, color) : this.row(r, t, color, fromIndex, sp);
     };
+    const c = tones(t);
+    // A machine's card is drawn in slices, each a direct child of the list, so the
+    // list can still scroll to a row: the header (top corners), a slice per row
+    // (sides only) and a closing strip (bottom corners).
+    const sides = el => el.flex_none().bg(c.card).border_l(1).border_r(1).border_color(c.cardLine);
+    const inCard = (el, first) => sides(div().px(4).when(first, s => s.pt(5)).child(el));
+    const closing = m => sides(div().id(`machine-end-${m ?? "local"}`).h(5).mb(8).border_b(1).rounded_bl(9).rounded_br(9));
     // Where the active space's row lands among the children this returns: the list scrolls by its direct
     // children, and machine headers, login notes and loading rows count too.
     this.activeAt = -1;
@@ -446,7 +458,7 @@ export class SpaceList {
         || sp.some(s => (s.machine ?? null) === m && !this.shown.has(s.id));
     };
     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
-    if (!remote.length) {
+    if (!remote.length && collapsed) {
       if (loading(null) && !rows.length) return [loadingRow(null)];
       this.activeAt = rows.findIndex(r => r.w.active);
       return rows.map(draw);
@@ -461,10 +473,16 @@ export class SpaceList {
       const login = machine?.state === "needs_login" ? `hc machine login ${m}` : null;
       const folded = this.folded.has(m);
       const icon = svg(m ? "mods/workspace-chrome/server.svg" : COLUMNS).size(13).flex_none();
-      const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? t.muted : t.dim);
-      const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
-        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
-        .cursor_pointer().hover(s => s.bg(t.hover))
+      const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? c.online : t.dim);
+      const bare = !collapsed && (rebuilt || (folded && !login));
+      const head = h_flex().id(`machine-${m ?? "local"}`).flex_none().items_center()
+        .when(collapsed, el => el.h(26).mt(4).w(RAIL_CELL).gap(7).justify_center().rounded(6).text_size(11).text_color(t.dim).hover(s => s.bg(t.hover))
+          .tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
+        .when(!collapsed, el => el.relative().h(34).pl(11).pr(10).gap(8).text_size(12).font_medium().text_color(t.foreground)
+          .bg(c.card).border_1().border_color(c.cardLine).rounded_tl(9).rounded_tr(9)
+          .when(bare, h => h.rounded_bl(9).rounded_br(9).mb(8))
+          .when(!bare, h => h.border_b(0).child(div().absolute().left(10).right(10).bottom(0).h(1).bg(c.hairline))))
+        .cursor_pointer()
         .on_click((_e, cx) => {
           if (collapsed && login) { run("app.settings", { section: "machines" }); return; }
           folded ? this.folded.delete(m) : this.folded.add(m);
@@ -474,22 +492,29 @@ export class SpaceList {
         .when(machine?.keeps_running_after_logout === false, el => el.child(div().id(`machine-logout-${m}`)
           .flex_none().text_color(t.blocked).tooltip("Agents stop when you disconnect. Click for the fix.")
           .on_click((_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "machine-add", kind: "dialog", width: 620, modal: true, props: { tab: "ssh" } }); }).child("⚠")))
-        .when(!collapsed, el => el.child(icon))
+        .when(!collapsed, el => el.child(svg(m ? "mods/workspace-chrome/server.svg" : COLUMNS).size(15).flex_none().text_color(t.muted)))
         .when(collapsed, el => el.child(div().relative().flex_none().child(icon).when(Boolean(m), el => el.child(badge))))
-        .when(!collapsed, el => el.child(div().flex_1().truncate().child(m ?? "This computer"))
-          .when(Boolean(machine?.shadows_network), el => el.child(div().px(4).rounded(3).bg(t.raised).child("SSH")))
-          .when(!connected && !rebuilt && !login, el => el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
-          .when(rebuilt, el => el.child(h_flex().flex_none().gap(3).items_center()
+        .when(!collapsed, el => el.child(div().min_w(0).truncate().child(m ?? "This computer"))
+          .when(Boolean(machine?.shadows_network), el => el.child(div().flex_none().px(4).rounded(4).border_1().border_color(t.border)
+            .text_size(9).font_semibold().text_color(t.muted).child("SSH")))
+          .child(div().flex_1())
+          .when(!connected && !rebuilt && !login, el => el.child(div().flex_none().text_size(11).font_normal().text_color(t.dim).child((machine?.state ?? "asleep").replace(/_/g, " "))))
+          .when(rebuilt, el => el.child(h_flex().flex_none().gap(3).items_center().text_size(11).font_normal().text_color(t.dim)
             .child(div().max_w(140).truncate().child(repair?.error || "rebuilt ·"))
             .child(div().id(`machine-connect-${m}`).text_color(repair?.error ? t.blocked : t.muted)
               .hover(s => s.text_color(t.foreground))
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
-          .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().px(4).rounded(4).hover(s => s.bg(t.hover).text_color(t.foreground))
-            .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child("+")))
-          .child(svg(connected ? DOT : RING).size(6).flex_none().text_color(connected ? t.muted : t.dim))
-          .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()));
+          .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().p(2).rounded(4).text_color(t.dim)
+            .tooltip(`New space on ${m ?? "this computer"}`).hover(s => s.bg(t.hover).text_color(t.foreground))
+            .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); })
+            .child(svg("mods/workspace-chrome/plus.svg").size(11))))
+          .child(div().flex_none().text_size(11).font_normal().text_color(t.dim).child(String(mine.length)))
+          .child(h_flex().size(12).flex_none().items_center().justify_center().rounded_full()
+            .when(connected, d => d.bg(alpha(c.online, 0.12)).child(div().size(6).rounded_full().bg(c.online)))
+            .when(!connected, d => d.child(div().size(6).rounded_full().border_1().border_color(t.dim))))
+          .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(12).flex_none().text_color(t.dim)));
       const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(6)
         .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
         .on_click(() => run("space.new", { machine: m ?? "" }))
@@ -499,17 +524,31 @@ export class SpaceList {
         .when(!collapsed, el => el.child(svg("mods/workspace-chrome/plus.svg").size(12)).child("New space there"));
       if (!collapsed && rebuilt) { before += 1; return [head]; }
       const cell = collapsed ? railCell : (el) => el;
-      const guidance = !collapsed && login ? [v_flex().px(8).pb(6).gap(3).flex_none()
-        .child(div().text_size(11).text_color(t.blocked).child("needs a login: run"))
-        .child(h_flex().gap(5).items_center()
-          .child(div().flex_1().min_w(0).truncate().tooltip(login).text_size(11).text_color(t.muted).child(login))
-          .child(div().id(`machine-login-copy-${m}`).flex_none().px(5).py(2).rounded(4)
-            .text_size(11).text_color(t.foreground).bg(t.raised).cursor_pointer().hover(s => s.bg(t.hover))
-            .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
-            .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
-      const items = [cell(head), ...guidance, ...(folded ? [] : mine.length ? mine.map(draw) : [loading(m) ? loadingRow(m) : cell(empty)])];
+      if (!collapsed) {
+        const guidanceCard = login ? [inCard(v_flex().px(6).pt(6).pb(2).gap(3)
+          .child(div().text_size(11).text_color(t.blocked).child("needs a login: run"))
+          .child(h_flex().gap(5).items_center()
+            .child(div().flex_1().min_w(0).truncate().tooltip(login).text_size(11).text_color(t.muted).child(login))
+            .child(div().id(`machine-login-copy-${m}`).flex_none().px(5).py(2).rounded(4)
+              .text_size(11).text_color(t.foreground).bg(t.raised).cursor_pointer().hover(s => s.bg(t.hover))
+              .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
+              .child(this.copiedLogin === login ? "Copied" : "Copy"))), false)] : [];
+        if (folded) {
+          const shut = guidanceCard.length ? [head, ...guidanceCard, closing(m)] : [head];
+          before += shut.length;
+          return shut;
+        }
+        const body = mine.length ? mine.map(draw) : [loading(m) ? loadingRow(m) : empty];
+        const items = [head, ...guidanceCard, ...body.map((el, i) => inCard(el, i === 0 && !guidanceCard.length)), closing(m)];
+        const first = mine.findIndex(r => r.w.active);
+        if (first >= 0) this.activeAt = before + 1 + guidanceCard.length + first;
+        before += items.length;
+        return items;
+      }
+      // The folded rail: a machine glyph, then its spaces' tiles.
+      const items = [cell(head), ...(folded ? [] : mine.length ? mine.map(draw) : [loading(m) ? loadingRow(m) : cell(empty)])];
       const first = folded ? -1 : mine.findIndex(r => r.w.active);
-      if (first >= 0) this.activeAt = before + 1 + guidance.length + first;
+      if (first >= 0) this.activeAt = before + 1 + first;
       before += items.length;
       return items;
     });
@@ -540,21 +579,21 @@ export class SpaceList {
       .text_size(11.5)
       .text_color(t.dim)
       .when(Boolean(where), (el) => el.child(div().min_w(0).max_w(110).truncate().tooltip(where)
-        .when(tree, (b) => b.text_size(13)).child(where)))
+        .when(tree, (b) => b.text_size(12)).child(where)))
       .when(tree, (el) => el.child(div().flex_1()))
-      .when(g.ahead > 0, (el) => el.child(div().flex_none().text_color(t.muted).child(`\u2191${g.ahead}`)))
-      .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.muted).child(`\u2193${g.behind}`)));
+      .when(g.ahead > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.muted).child(`\u2191${g.ahead}`)))
+      .when(g.behind > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(`\u2193${g.behind}`)));
   }
 
-  row({ w, i, g, tree }, t, fill, fromIndex, sp) {
+  row({ w, i, g, tree }, t, color, fromIndex, sp) {
     const on = w.active;
     const emoji = EMOJI.exec(w.name)?.[0];
-    const letters = lettersOn();
     return v_flex()
       .relative()
       .id(`space-${w.id}`)
-      .px(11)
-      .h(tree ? 26 : 30)
+      .pl(tree ? 36 : 8)
+      .pr(10)
+      .h(tree ? 26 : 32)
       .flex_none()
       .justify_center()
       .rounded(6)
@@ -591,21 +630,22 @@ export class SpaceList {
         cx.notify();
       })
       .on_mouse_down("right", () => this.menu(w))
+      // A worktree hangs off its checkout's tile by a seam-grey elbow.
+      .when(Boolean(tree), (el) => el.child(div().absolute().left(16.5).top(-6).w(12).h(19)
+        .border_l(1).border_b(1).border_color(t.border).rounded_bl(5)))
       .child(
         h_flex()
-          .gap(9)
+          .gap(tree ? 7 : 10)
           .items_center()
-          .when(Boolean(tree), el => el.pl(13).child(svg(WORKTREE).size(14).flex_none().text_color(t.muted)))
-          .when(!tree && letters, el => el.child(letterMark(t, w.name, fill, 18, 10.5)))
-          .when(!tree && !letters, el => el.child(h_flex().w(15).flex_none().items_center().justify_center()
-            .child(emoji ? div().text_size(13).child(emoji) : div().size(7).rounded(3.5).bg(on ? t.muted : t.dim))))
-          .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? t.accent : tree ? t.muted : t.foreground).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name))
+          .when(Boolean(tree), el => el.child(svg(WORKTREE).size(13).flex_none().text_color(t.ansi8 ?? t.muted)))
+          .when(!tree, el => el.child(spaceTile(t, w.name, color, 18, 10.5, on)))
+          .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_size(tree ? 12.5 : 13)
+            .text_color(on ? t.accent : tree ? t.muted : t.foreground).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() || w.name : w.name))
           .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1()),
       );
   }
 
-  compact({ w }, t, fill) {
-    const emoji = EMOJI.exec(w.name)?.[0];
+  compact({ w }, t, color) {
     return railCell(h_flex()
       .id(`space-${w.id}`)
       .relative()
@@ -619,10 +659,8 @@ export class SpaceList {
       .on_click(() => run("space.select", { id: w.id }))
       .on_mouse_down("right", () => this.menu(w))
       .tooltip(w.name)
-      // The same mark as the open list (the color dot a size up), so a folded space is still recognised.
-      .child(lettersOn() ? letterMark(t, w.name, fill, 18, 10.5)
-        : emoji ? div().text_size(14).child(emoji)
-        : div().size(9).rounded(4.5).bg(w.active ? t.muted : t.dim))
+      // The same tile as the open list, so a folded space is still recognised.
+      .child(spaceTile(t, w.name, color, 18, 10.5, w.active))
       .child(div().absolute().right(2).text_size(10).text_color(tone(t, w.status)).child(glyph(w.status))));
   }
 

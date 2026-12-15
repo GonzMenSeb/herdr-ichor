@@ -12,7 +12,7 @@
 
 </div>
 
-Ichor is a full Herdr layout: a theme, a sidebar, a tab bar, a pane header and four git views, all in one palette. Everything at rest is grey. The agents keep their own logos, and the logo itself is the status: when an agent needs you, its logo beats like a heart. Red appears only when something needs you or was deleted: an alarm rule down the row of an agent that is waiting, and deleted lines in a diff.
+Ichor is a full Herdr layout: a theme, a sidebar, a tab bar, a pane header and four git views, all in one palette. Everything at rest is grey. The agents keep their own logos, and the logo itself is the status: when an agent needs you, its logo beats like a heart. Red marks what needs you, where you are and what was deleted: a faint alarm card around the agents that are waiting, a thin outline on the focused pane, the git graph's lanes, and deleted lines in a diff.
 
 <table>
 <tr>
@@ -32,7 +32,7 @@ Each agent shows the logo Herdr already knows it by, at 14 to 16 px: a picture i
 
 | State | How it looks |
 |---|---|
-| **Needs you** | The logo **beats**: it swells to 136 % and contracts again, once every 1.1 s, with a fast swell and a slow settle. It grows inside a fixed slot, so nothing around it moves. The row also gets "needs you" in alarm `#ff4545` and a 2 px alarm rule down its left edge, and moves under the Needs you heading |
+| **Needs you** | The logo **beats**: it swells to 136 % and contracts again, once every 1.1 s, with a fast swell and a slow settle. It grows inside a fixed slot, so nothing around it moves. The row moves into the Needs you card in the sidebar: a faint alarm wash and border under an alarm heading |
 | **Working** | The logo at full strength, still. The time since it started sits on the right |
 | **Done** | The logo at full strength, still, under Done until you look |
 | **Idle** | The logo dimmed to 45 % |
@@ -110,8 +110,8 @@ The parser is a port of [vscode-gitblame](https://github.com/Sertion/vscode-gitb
 The history of the focused pane's repo, drawn with native paths: lanes, rounded merge curves, and up to two ref pills per commit.
 
 - **Branch** or **All** branches. Topological order, so each line of work stays together and few lanes open at once in a 368 px panel.
-- `HEAD`'s line is always the first lane and bone; other lanes are muted dusk, plum, lichen, amber and teal. **No red in the graph**: red is for agents.
-- Tags are copper. A remote that matches its local branch rides on the local pill as "origin".
+- `HEAD`'s line is always the first lane, in arterial red; other lanes cycle bone, blood red, fog and mute, so the graph stays in Ichor's reds and greys.
+- Branch pills wear their lane: a red line's branch gets a red-tinted pill with a thin ring, a grey line's a quiet grey one. Tags are outlined in fog. A remote that matches its local branch rides on the local pill as "origin".
 - A branch checked out in another **worktree** gets the worktree glyph in its pill.
 - Click a commit for its message, author, date and changed files; click a file to open it at that commit.
 - `↑2 ↓1` against the upstream in the header.
@@ -134,9 +134,9 @@ Herdr's own editor, locked read-only, coloured with the same mapping as the Icho
 
 Three rules hold everywhere:
 
-1. **Values are neutral, states are red.** Greys carry everything at rest. Reds are reserved for working (arterial), needs you (alarm), the cursor and selection (clot). Supports (plum, copper, lichen, dusk, amber, teal) colour *values*: syntax, graph lanes, additions.
+1. **Values are neutral, states are red.** Greys carry everything at rest. Reds are for working (arterial), needs you (alarm), the cursor and selection (clot), the focused pane and the graph's lanes. Supports (plum, copper, lichen, dusk, amber, teal) colour *values*: syntax and additions. Spaces get deep letter tiles (oxblood, ink, moss, wine, umber, teal) so you can tell them apart at a glance.
 2. **Deletions keep their red.** A removed line, a deleted file and a `−6` are `#d23f48` in every view, so a diff never has to be read twice.
-3. **Focus is ivory, never red.** The focused pane gets a 1 px ivory outline, the selected row a 2 px ivory marker. Red never means "here".
+3. **Focus is a thin red line.** The focused pane gets a 1 px arterial outline; a selected row is smoke, in the graph with a 2 px marker in its lane's colour.
 
 | Part | Choice |
 |---|---|

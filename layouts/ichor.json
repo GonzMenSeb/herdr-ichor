@@ -189,22 +189,6 @@
         }
       ]
     },
-    "space_marks": {
-      "kind": "choice",
-      "label": "Space marks",
-      "description": "How spaces are marked in the sidebar: a grey dot, or the first letter.",
-      "default": "color",
-      "choices": [
-        {
-          "value": "color",
-          "label": "Dot"
-        },
-        {
-          "value": "letter",
-          "label": "Letter"
-        }
-      ]
-    },
     "helpers": {
       "kind": "choice",
       "label": "Helpers",
@@ -354,7 +338,7 @@
                       },
                       "focus": {
                         "width": 1,
-                        "color": "accent"
+                        "color": "working"
                       },
                       "focus_lone": false,
                       "lone": true,

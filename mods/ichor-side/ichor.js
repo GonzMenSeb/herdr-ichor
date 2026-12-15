@@ -52,14 +52,48 @@ export function mark(t, status, compact = false) {
     : div().flex_none();
 }
 
-// A 2 px alarm rule on the left edge of a row that needs the person; `inset`
-// moves it out to the sidebar's edge.
-export function needsRule(t, inset = 0) {
-  return div().absolute().left(-inset).top(6).bottom(6).w(2).rounded(1).bg(t.blocked);
+// Colour helpers. `mix` moves a #rrggbb colour toward another; `alpha` adds an
+// alpha byte to #rrggbb. Anything else comes back unchanged, so a theme that
+// names colours another way still draws.
+export function mix(a, b, weight) {
+  const ok = c => /^#[0-9a-f]{6}/i.test(String(c ?? ""));
+  if (!ok(a) || !ok(b)) return a;
+  return "#" + [1, 3, 5].map(i => {
+    const from = parseInt(a.slice(i, i + 2), 16), to = parseInt(b.slice(i, i + 2), 16);
+    return Math.round(from + (to - from) * weight).toString(16).padStart(2, "0");
+  }).join("");
+}
+export function alpha(c, a) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(c ?? ""));
+  return m ? `#${m[1]}${Math.round(a * 255).toString(16).padStart(2, "0")}` : c;
 }
 
-// Small caps label: Geist at 11 px in fog. The API has no letter spacing, so
-// the caps carry the label alone.
-export function caps(text) {
-  return String(text).toUpperCase();
+// The sidebar's quiet greys, from the design chart: headings in #6e6469 (the
+// theme's ansi8), counts a step fainter, hairlines between ash and smoke, and the
+// machine cards a shade above the sidebar with a border between ash and seam.
+export function tones(t) {
+  return {
+    heading: t.ansi8 ?? t.muted,
+    count: mix(t.dim, t.chrome, 0.2),
+    hairline: mix(t.hover, t.raised, 0.5),
+    card: mix(t.chrome, t.hover, 0.5),
+    cardLine: mix(t.hover, t.border, 0.5),
+    online: t.ansi10 ?? t.done,
+  };
+}
+
+// A section heading: "Spaces 4" in sentence case, normal weight, with a
+// hairline running to the buttons at its right.
+export function heading(t, title, count) {
+  const c = tones(t);
+  return h_flex().h(24).flex_none().pl(16).pr(10).gap(8).items_center().text_size(12.5).text_color(c.heading)
+    .child(div().flex_none().child(title))
+    .when(count !== undefined && count !== null && count !== "", el => el.child(div().flex_none().text_size(11.5).text_color(c.count).child(String(count))))
+    .child(div().flex_1().h(1).bg(c.hairline));
+}
+
+// A 2 px alarm rule on the left edge of a row that needs the person; `inset`
+// moves it out to the sidebar's edge. The rail still uses it.
+export function needsRule(t, inset = 0) {
+  return div().absolute().left(-inset).top(6).bottom(6).w(2).rounded(1).bg(t.blocked);
 }

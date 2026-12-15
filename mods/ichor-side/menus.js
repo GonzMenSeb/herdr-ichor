@@ -1,12 +1,12 @@
 // Adapted from Herdr's mods/sheet-side (Apache-2.0), menus.js, Herdr 0.1.21.
-// Changes: menu rows use 6 px corners and the colour swatches show the Ichor
-// greys (from spaces.js); This computer shows the columns glyph. Items and
+// Changes: menu rows use 6 px corners and the colour swatches are the Ichor
+// space tiles (from spaces.js); This computer shows the columns glyph. Items and
 // keys are unchanged.
 
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { closeOverlay, exec, hc, keys, machines, openOverlay, panes, props, run, setShared, shared, spaces, window } from "herdr";
-import { coreMachines, DEFAULT_COLOR, PALETTE, markFill, place } from "./spaces.js";
+import { coreMachines, DEFAULT_COLOR, PALETTE, tileColors, place } from "./spaces.js";
 import { COLUMNS } from "./ichor.js";
 
 export function formatShortcut(keys, mac) {
@@ -198,9 +198,9 @@ export class SidebarMenu {
             .tooltip(name).cursor_pointer().hover(s => s.bg(t.hover))
             .when(j === this.colorAt, el => el.bg(t.selected))
             .on_click(() => this.chooseColor(token))
-            .child(h_flex().size(16).items_center().justify_center().rounded(4).bg(markFill(t, token))
-              // The two darkest greys take a bone check, the rest a crypt one.
-              .when(token === selected, el => el.child(icon("check", 11).text_color(token === "ansi4" || token === "ansi1" ? t.foreground : t.chrome))))))];
+            // Each swatch is the tile itself, its letter colour drawing the check.
+            .child(h_flex().size(18).items_center().justify_center().rounded(5).bg(tileColors(t, token).tile)
+              .when(token === selected, el => el.child(icon("check", 11).text_color(tileColors(t, token).letter))))))];
       }));
   }
 }
