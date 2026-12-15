@@ -46,6 +46,7 @@ Left to right:
 - `ichor-blame`: `git blame --incremental`, `git rev-list --count`, `git cat-file`; parser ported from vscode-gitblame v14.0.0 (MIT) in `vendor/gitblame/`; a virtual list.
 - Every git call: `--no-optional-locks -c core.fsmonitor=false`, `{cwd, on: machine}`, skipped under `checking()`.
 - Viewer and blame are opened with `run("pane.split", {direction: "right", mod, props: {file, machine?, rev?, line?}})`. Palette entries: "Git graph" and "Changes tree" (`tab.new`).
+- `layouts/ichor-glass.json`: `ichor.json` with `title "Ichor Glass"`, `window_blur: true`, `terminal_opacity: 0`, and these root `colors` changed: `background` `#0b0a0c99`, `canvas` `#06050633`, `chrome` and `surface` `#1210145c`, `hover` `#f2ebe90d`, `selected` `#f2ebe914`, `border` `#f2ebe917`. The sheet and the pane-gap panes swap `corners` for `radius 8` and a 1 px `border` hairline; panes have no gap and a 1 px `border` each, so the seam is the two hairlines.
 - Art: 16 px line icons, 1.5 px strokes, `currentColor`.
 
 ## Watch out
@@ -62,6 +63,8 @@ Left to right:
 - `terminal.open` has no machine argument: Show commit on a remote space opens on the focused space's machine.
 - Assumes `git` on the PATH. The code font ships in `mods/ichor-side/fonts/` (MonaspiceNe Nerd Font Regular, Italic, Bold, Bold Italic; OFL); Herdr loads a mod's `fonts/` at start, so restart once after installing. Geist ships with Herdr.
 
+- Ichor Glass: Herdr ignores `corners` when the window blurs or its background is translucent, so the glass layout uses `radius` and `border`. `ichor-tabs` fades its overflow edges from `chrome` with the alpha cut off (`chrome.slice(0, 7)`), so a translucent `chrome` still makes a valid colour. The blur needs a compositor that blurs windows.
+
 ## Done when
 
 - `herdr-app check` passes for every `mods/ichor-*`, and `layout.switch {name: "ichor"}` shows the window above.
@@ -70,3 +73,4 @@ Left to right:
 - Tree shows the repo's changed files with correct `+ −`; a deleted file is struck through in red; clicking a file opens it read-only to the right.
 - Graph draws lanes and merge curves for a repo with a merged branch, tags in copper, and a worktree glyph on a branch checked out elsewhere.
 - Blame on a file shows authors per run and "You · uncommitted" on edited lines; Show commit opens `git show` below.
+- With Ichor Glass on a blurring desktop, the wallpaper shows blurred through the sidebar, tab bar and terminals, the text stays readable, and each pane has a hairline edge with rounded corners.
