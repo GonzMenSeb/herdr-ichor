@@ -8,9 +8,9 @@
 
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, closeOverlay, props, run, shared, spaces } from "herdr";
+import { closeOverlay, props, run, shared, spaces } from "herdr";
 import { COLUMNS, MAP, WORKTREE, agentIcon, alpha, tones } from "./ichor.js";
-import { age, agentsBySpace, labelsFor, taskOf, urgency } from "./onspaces.js";
+import { age, agentsBySpace, everyAgent, labelsFor, taskOf, urgency } from "./onspaces.js";
 import { coreMachines, spaceTile } from "./spaces.js";
 
 export class AgentMap {
@@ -98,7 +98,7 @@ export class AgentMap {
   render(t) {
     const c = tones(t);
     const sp = spaces();
-    const list = agents();
+    const list = everyAgent();
     const trees = shared("ichor.worktrees") ?? {};
     const colors = shared("space.colors") ?? {};
     const bySpace = agentsBySpace(list, trees);

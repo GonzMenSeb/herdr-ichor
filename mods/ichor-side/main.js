@@ -10,10 +10,11 @@
 
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
-import { agents, checking, hc, layout, openOverlay, props, run, setShared, shared, spaces, theme, updates, window } from "herdr";
+import { checking, hc, layout, openOverlay, props, run, setShared, shared, spaces, theme, updates, window } from "herdr";
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, icon } from "./menus.js";
 import { SpaceList } from "./spaces.js";
+import { everyAgent, loadAgentKeys } from "./onspaces.js";
 import { AgentMap } from "./map.js";
 import { COLUMNS, GEAR, MAP, heading, tones } from "./ichor.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
@@ -22,9 +23,10 @@ export default class SheetSide extends View {
   init(_props, cx) {
     const options = props();
     if (options?.menu) { this.menu = new SidebarMenu(options, cx); return; }
+    const persist = !checking();
+    if (persist) loadAgentKeys(cx);
     if (options?.map) { this.map = new AgentMap(cx); return; }
     this.part = options?.part ?? "spaces";
-    const persist = !checking();
     if (this.part === "spaces") {
       this.spaces = new SpaceList(cx, persist);
       this.scroll = ScrollHandle.new();
@@ -93,14 +95,14 @@ export default class SheetSide extends View {
   // "Needs you" group says how many need you, so the heading does.
   // By priority, working and idle agents sit on their spaces, so the heading
   // counts them: "2 working · 3 idle".
-  agentsHeading(t) {
-    const list = agents();
+  agentsHeading(t, list) {
     const needs = groupedBySpace() ? list.filter(a => a.status === "blocked").length : 0;
     const el = heading(t, "Agents", list.length || null);
     if (needs > 0) return el.child(div().flex_none().text_size(11.5).text_color(t.blocked).child(`${needs} ${needs === 1 ? "needs" : "need"} you`));
     if (groupedBySpace()) return el;
     const working = list.filter(a => a.status === "working").length, idle = list.filter(a => a.status === "idle").length;
-    const sum = [working ? `${working} working` : "", idle ? `${idle} idle` : ""].filter(Boolean).join(" \u00b7 ");
+    const silent = list.filter(a => a.silent).length;
+    const sum = [working ? `${working} working` : "", idle ? `${idle} idle` : "", silent ? `${silent} silent` : ""].filter(Boolean).join(" \u00b7 ");
     return sum ? el.child(div().flex_none().text_size(11.5).text_color(tones(t).count).child(sum)) : el;
   }
 
@@ -184,16 +186,17 @@ export default class SheetSide extends View {
 
   agentList(t, narrow) {
     const grouped = groupedBySpace();
+    const all = everyAgent();
     const sort = this.button(t, "sheet-agent-sort", grouped ? "layers" : "clock",
       `Sort agents: ${grouped ? "Grouped by space" : "Priority"}`,
       () => openOverlay({ mod: "agents", kind: "popup", width: 200, height: 140, props: { sortMenu: true } }), { size: 13, color: t.muted });
     return v_flex().size_full().min_h(0).text_size(13)
-      .when(!narrow, el => el.child(this.agentsHeading(t).mt(11).mb(2).child(sort)))
-      .when(!narrow && agents().length === 0, el => el.child(div().px(16).text_size(12).line_height("18px").text_color(t.dim)
+      .when(!narrow, el => el.child(this.agentsHeading(t, all).mt(11).mb(2).child(sort)))
+      .when(!narrow && all.length === 0, el => el.child(div().px(16).text_size(12).line_height("18px").text_color(t.dim)
         .tooltip("Older versions and agents inside tmux may not report it.")
         .child("Agents show up here once they report their status.")))
       .child(v_flex().id("sheet-agents").flex_1().min_h(0).px(narrow ? 0 : 8)
-        .overflow_y_scrollbar().mode("hover").children(this.agents.rows(t, narrow)))
+        .overflow_y_scrollbar().mode("hover").children(this.agents.rows(t, narrow, all)))
       .when(!narrow && this.unpaired && !shared("herd.discoveryDismissed"), el => el.child(this.herdDiscovery(t)))
       .when(narrow, el => el.child(h_flex().h(28).flex_none().items_center().justify_center()
         .child(div().id("sheet-agents-expand").text_color(t.dim).hover(s => s.text_color(t.foreground)).tooltip("Expand sidebar")

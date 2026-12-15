@@ -15,7 +15,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";
 import { agentIcon, alpha, mark, needsRule, tones } from "./ichor.js";
 import { spaceTile } from "./spaces.js";
-import { age, labelsFor, logoStack, urgency } from "./onspaces.js";
+import { age, everyAgent, labelsFor, logoStack, urgency } from "./onspaces.js";
 
 const sections = { blocked: "Needs you", done: "Done", working: "Working", idle: "Idle" };
 export const groupedBySpace = () => shared("agents.sort") === "grouped";
@@ -116,7 +116,7 @@ export class AgentList {
   track(list, now) {
     let dirty = false;
     for (const a of list) {
-      const status = a.status === "done" ? "idle" : a.status;
+      const status = (a.status === "done" ? "idle" : a.status) ?? "silent";
       const previous = this.changed[a.address];
       if ((previous?.s ?? previous?.status) === status) continue;
       // First sight: start the clock at the agent's own report time, not at app start.
@@ -145,7 +145,7 @@ export class AgentList {
       saveHelperChoices({ ...helperChoices(), [a.address]: !folded });
       cx.notify();
     };
-    const duration = age(now - this.changed[a.address].at);
+    const duration = a.silent ? "" : age(now - this.changed[a.address].at);
     const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
     const full = byPriority || a.pinned;
     const task = detail ?? (/^\d+$/.test(label) ? a.program?.name || label : label);
@@ -159,7 +159,7 @@ export class AgentList {
           .on_click(toggle).tooltip(folded ? "Show helpers" : "Hide helpers"))
         .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11))
         .when(folded, btn => btn.child(String(members.length)))))
-      .when(this.hovered === a.address, el => el.child(
+      .when(this.hovered === a.address && !a.silent, el => el.child(
         div().id(`pin-${a.address}`).p(2).rounded(4).flex_none().text_color(t.dim).cursor_pointer()
           .hover(s => s.bg(t.hover).text_color(t.foreground))
           .tooltip(a.pinned ? "Unpin" : "Pin to the top")
@@ -168,7 +168,7 @@ export class AgentList {
             this.togglePin(a, cx);
           })
           .child(svg(`mods/workspace-chrome/${a.pinned ? "pin-off" : "pin"}.svg`).size(13))))
-      .when(this.hovered !== a.address, el => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration)))
+      .when(this.hovered !== a.address || a.silent, el => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration)))
       .when(a.status === "blocked" && !(byPriority && !a.pinned), el => el.child(mark(t, a.status)));
     const logo = div().id(`agent-icon-${a.address}`).flex_none().child(agentIcon(t, a.program, a.status, { slot: 18, size: 16 }) ?? div().size(18))
       .when(members.length > 0 && !forced, icon => icon.on_click(toggle));
@@ -216,11 +216,11 @@ export class AgentList {
       .child(mark(t, status, byPriority));
   }
 
-  rows(t, rail) {
+  rows(t, rail, every) {
     this.colors = shared("space.colors") ?? {};
     const all = terminals();
     if (this.persist) this.restorePins(all);
-    const list = agents().map(agent => {
+    const list = (every ?? everyAgent()).map(agent => {
       const request = this.pendingPins.get(agent.address);
       if (!request?.visible) return agent;
       if (request.accepted && agent.pinned === request.pinned) {
@@ -259,7 +259,7 @@ export class AgentList {
     const rest = top.filter(item => !item.agent.pinned);
 
     const ordered = [...pinned, ...rest];
-    setAgentOrder(ordered.map(({ agent }) => agent.address));
+    setAgentOrder(ordered.filter(({ agent }) => !agent.silent).map(({ agent }) => agent.address));
     // A fixed cell centered in the rail: the rail is wider where window buttons sit above it.
     if (rail) return ordered.map(({ agent: a }, i) => h_flex().flex_none().justify_center().child(h_flex().id(`agent-${a.address}`).relative().w(36).h(28).px(1).gap(4)
       .rounded(6).flex_none().items_center().when(a.focused, el => el.bg(t.selected)).hover(s => s.bg(t.hover))

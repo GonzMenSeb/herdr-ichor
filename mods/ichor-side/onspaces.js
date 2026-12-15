@@ -5,7 +5,7 @@
 
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, spaces } from "herdr";
+import { agents, knownAgents, panes, spaces } from "herdr";
 import { agentIcon } from "./ichor.js";
 
 export const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
@@ -24,12 +24,14 @@ const clean = s => (s ?? "").replace(/^(?:\[ [!.] \] |[✋⏳]️?(?=\s)|(?!(?:\
 
 // Each agent's words: its tab's name, or the program's live title when the tab
 // has no name of its own or holds several agents.
+const agentish = p => Boolean(p?.program?.agent || agentKeys.has(p?.program?.key));
+
 export function labelsFor(list) {
   const leads = new Map();
   for (const pane of panes()) {
     if (!pane.terminal) continue;
     const lead = leads.get(pane.tab);
-    if (!lead || (!lead.program?.agent && (pane.program?.agent || (!lead.focused && pane.focused)))) leads.set(pane.tab, pane);
+    if (!lead || (!agentish(lead) && (agentish(pane) || (!lead.focused && pane.focused)))) leads.set(pane.tab, pane);
   }
   const tabs = new Map(spaces().flatMap(s => s.tabs).map(tab => [tab.id, tab]));
   const counts = new Map();
@@ -61,6 +63,43 @@ export function taskOf(a, labels) {
   const entry = labels.get(a.address);
   const label = entry?.detail ?? entry?.label ?? "";
   return /^\d+$/.test(label) || !label ? a.program?.name || label || "Agent" : label;
+}
+
+// Herdr marks a program as an agent only once it reports, so silent ones are found by the program
+// table's agent keys (knownAgents), loaded once per view.
+let agentKeys = new Set();
+export function loadAgentKeys(cx) {
+  cx.spawn(async cx => {
+    try {
+      agentKeys = new Set((await knownAgents()).map(a => a.key));
+      cx.notify();
+    } catch { cx.timer.after(60000, cx => loadAgentKeys(cx)); }
+  });
+}
+
+// Terminals running a recognised agent program that never reported a status, shaped like agents()
+// entries: status null (neutral), no age, `silent` set. Sub-agents have no pane, so never come here.
+export function silentAgents(listed, ps = panes()) {
+  const known = new Set(listed.flatMap(a => [a.address, a.pane]));
+  const where = new Map(spaces().flatMap(s => s.tabs.map(tab => [tab.id, { s, tab }])));
+  return ps.flatMap(p => {
+    const at = where.get(p.tab);
+    if (!p.terminal || !agentish(p) || p.status || p.app || known.has(p.terminal) || known.has(p.pane) || !at) return [];
+    return [{ address: p.terminal, pane: p.pane, space: at.s.id, space_name: at.s.name, tab: p.tab, tab_index: at.tab.index,
+      tab_name: at.tab.name, status: null, since: null, app: null, program: p.program, title: p.title, pane_name: p.name,
+      seq: 0, pinned: false, focused: p.focused, silent: true }];
+  });
+}
+
+// agents() plus the silent ones, back in space, tab, pane order.
+export function everyAgent(ps = panes()) {
+  const list = agents();
+  const silent = silentAgents(list, ps);
+  if (!silent.length) return list;
+  const space = new Map(spaces().map((s, i) => [s.id, i]));
+  const spot = new Map(ps.map((p, i) => [p.pane, i]));
+  return [...list, ...silent].sort((x, y) => space.get(x.space) - space.get(y.space) || x.tab_index - y.tab_index
+    || (spot.get(x.pane) ?? 0) - (spot.get(y.pane) ?? 0));
 }
 
 const inside = (cwd, folder) => Boolean(cwd && folder) && (cwd === folder || cwd.startsWith(folder.replace(/\/+$/, "") + "/"));

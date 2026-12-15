@@ -93,7 +93,7 @@ export default class Pane extends View {
     // A program that sets no title leaves the terminal's address ("t16"): that isn't a name.
     const title = p.title && p.title !== p.terminal && !/^t\d+$/.test(p.title) ? p.title : null;
     const name = p.name || ((p.program?.agent || p.program?.shell) && p.program.name) || title || p.program?.name || "terminal";
-    const pic = p.program?.icon ? agentIcon(t, p.program, p.status, { slot: 18, size: 14, color: p.focused ? t.foreground : t.muted }) : null;
+    const pic = p.program?.icon || p.program?.agent ? agentIcon(t, p.program, p.status, { slot: 18, size: 14, color: p.focused ? t.foreground : t.muted }) : null;
     const st = p.status;
     return h_flex()
       .id(`pane-head-${pane}`)

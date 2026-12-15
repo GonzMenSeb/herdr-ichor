@@ -252,7 +252,7 @@ export default class Tabs extends View {
         return h_flex().id(`hidden-tab-${tab.id}`).h(31).px(8).gap(9).rounded(6).items_center().flex_none()
           .text_color(t.foreground).when(i === this.menu.at, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
           .on_click(() => pick(tab))
-          .child(div().size(16).flex_none().when(Boolean(program?.icon), el => el.child(agentIcon(t, program, tab.status, { slot: 16, size: 14, color: t.muted }))))
+          .child(div().size(16).flex_none().when(Boolean(program?.icon || program?.agent), el => el.child(agentIcon(t, program, tab.status, { slot: 16, size: 14, color: t.muted }))))
           .child(div().flex_1().min_w(0).truncate().child(label(tab, lead)));
       }));
   }
@@ -332,7 +332,7 @@ export default class Tabs extends View {
           else run("tab.select", { id: c.id });
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
-        .when(Boolean(program?.icon), el => el.child(agentIcon(t, program, c.status, { slot: 16, size: 14, color: mark })))
+        .when(Boolean(program?.icon || program?.agent), el => el.child(agentIcon(t, program, c.status, { slot: 16, size: 14, color: mark })))
         .child(div().min_w(0).max_w(170).truncate().child(name))
         .when(!squeeze && Boolean(c.zoomed), el => el.child(svg("mods/pane/unzoom.svg").size(12).flex_none().text_color(t.accent)))
         .when(c.active && !squeeze, el => el.child(div().id(`close-${c.id}`).ml(1).flex_none().text_color(closeInk ?? t.dim).hover(s => s.text_color(ink))

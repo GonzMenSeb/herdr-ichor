@@ -21,9 +21,9 @@
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, machines, panes, agents, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
+import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
 import { COLUMNS, WORKTREE, agentIcon, alpha, mix, tones } from "./ichor.js";
-import { age, agentsBySpace, labelsFor, logoStack, taskOf } from "./onspaces.js";
+import { age, agentsBySpace, everyAgent, labelsFor, logoStack, taskOf } from "./onspaces.js";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 // `ps`: panes(), read once by the caller (each read copies every pane).
@@ -456,7 +456,7 @@ export class SpaceList {
       this.treesKey = treesKey;
       if (JSON.stringify(shared("ichor.worktrees") ?? {}) !== treesKey) setShared("ichor.worktrees", trees);
     }
-    const list = agents();
+    const list = everyAgent(ps);
     const bySpace = agentsBySpace(list, trees);
     const labels = labelsFor(list);
     const now = Date.now();
