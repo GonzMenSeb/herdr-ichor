@@ -14,13 +14,16 @@
 //
 // Workspace spaces adapted from Herdr's shipped spaces mod. Worktrees sit under their checkout,
 // grouped by machine when more than one is known. After a space's name, the repo
-// its first terminal is in now, only where unusual: branch, ahead/behind. Agent state lives in the agents list, not here. Click to
+// its first terminal is in now, only where unusual: branch, ahead/behind. Then its agents'
+// logos (onspaces.js); the shown space lists its agents under it, and spaces
+// with no agents fold into one quiet row per machine. Click to
 // switch, right-click for its menu, drag to reorder.
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
-import { COLUMNS, WORKTREE, alpha, mix, tones } from "./ichor.js";
+import { spaces, machines, panes, agents, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
+import { COLUMNS, WORKTREE, agentIcon, alpha, mix, tones } from "./ichor.js";
+import { age, agentsBySpace, labelsFor, logoStack, taskOf } from "./onspaces.js";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 // `ps`: panes(), read once by the caller (each read copies every pane).
@@ -155,6 +158,8 @@ export class SpaceList {
       for (const state of Object.values(this.reconnecting)) state.busy = false;
     } catch { this.reconnecting = {}; }
     try { this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]")); } catch { this.folded = new Set(); }
+    // Machines whose quiet spaces (no agents, not shown) are listed; folded by default.
+    try { this.quietOpen = new Set(JSON.parse(localStorage.getItem("spaces.quietOpen") ?? "[]")); } catch { this.quietOpen = new Set(); }
     if (checking()) return;
     this.refreshMachines(cx);
     cx.timer.every(15000, cx => { if (window()?.visible) this.refreshMachines(cx); });
@@ -437,9 +442,34 @@ export class SpaceList {
   grouped(t, collapsed, sp, ms, colors) {
     const rows = this.ordered(sp, ms);
     const fromIndex = this.pressed === null ? -1 : sp.findIndex(s => s.id === this.pressed);
+    // Agents on their spaces: each row's agents, an agent in a linked worktree's
+    // folder on that worktree's row. The map reads the same worktrees.
+    const ps = panes();
+    const trees = {};
+    let parent = null;
+    for (const r of rows) {
+      if (!r.tree) parent = r.w.id;
+      else if (parent) trees[r.w.id] = { parent, folder: place(r.w, ps) };
+    }
+    const treesKey = JSON.stringify(trees);
+    if (this.persist && treesKey !== this.treesKey) {
+      this.treesKey = treesKey;
+      if (JSON.stringify(shared("ichor.worktrees") ?? {}) !== treesKey) setShared("ichor.worktrees", trees);
+    }
+    const list = agents();
+    const bySpace = agentsBySpace(list, trees);
+    const labels = labelsFor(list);
+    const now = Date.now();
     const draw = r => {
       const color = colors[r.w.id];
-      return collapsed ? this.compact(r, t, color) : this.row(r, t, color, fromIndex, sp);
+      return collapsed ? this.compact(r, t, color) : this.row(r, t, color, fromIndex, sp, bySpace.get(r.w.id) ?? []);
+    };
+    // The selected space opens: its row, then a row for each of its agents.
+    const drawOpen = r => {
+      const own = bySpace.get(r.w.id) ?? [];
+      if (!r.w.active || !own.length) return [draw(r)];
+      const tabs = new Set(own.map(a => a.tab));
+      return [draw(r), ...own.map(a => this.agentRow(t, a, r.tree, taskOf(a, labels), tabs.size > 1, now))];
     };
     const c = tones(t);
     // A machine's card is drawn in slices, each a direct child of the list, so the
@@ -473,6 +503,8 @@ export class SpaceList {
       const rebuilt = this.rebuilt(machine) || !!repair;
       const login = machine?.state === "needs_login" ? `hc machine login ${m}` : null;
       const folded = this.folded.has(m);
+      const onMachine = mine.flatMap(r => bySpace.get(r.w.id) ?? []).sort((x, y) => Number(y.status === "blocked") - Number(x.status === "blocked"));
+      const calls = onMachine.some(a => a.status === "blocked");
       const icon = svg(m ? "mods/workspace-chrome/server.svg" : COLUMNS).size(13).flex_none();
       const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? c.online : t.dim);
       const bare = !collapsed && (rebuilt || (folded && !login));
@@ -482,6 +514,8 @@ export class SpaceList {
         .when(!collapsed, el => el.relative().h(34).pl(11).pr(10).gap(8).text_size(12).font_medium().text_color(t.foreground)
           .bg(c.card).border_1().border_color(c.cardLine).rounded_tl(9).rounded_tr(9)
           .when(bare, h => h.rounded_bl(9).rounded_br(9).mb(8))
+          // Folded, the card still reports: a faint alarm border when an agent needs you.
+          .when(folded && calls && !login, h => h.border_color(alpha(t.blocked, 0.35)))
           .when(!bare, h => h.border_b(0).child(div().absolute().left(10).right(10).bottom(0).h(1).bg(c.hairline))))
         .cursor_pointer()
         .on_click((_e, cx) => {
@@ -503,6 +537,7 @@ export class SpaceList {
           .when(Boolean(machine?.target || machine?.shadows_network), el => el.child(div().flex_none().px(4).rounded(4).border_1().border_color(t.border)
             .text_size(9).font_semibold().text_color(t.muted).child("SSH")))
           .child(div().flex_1())
+          .when(folded && onMachine.length > 0, el => el.child(logoStack(t, onMachine, { max: 3, size: 12, slot: 14 })))
           .when(!connected && !rebuilt && !login, el => el.child(div().flex_none().text_size(11).font_normal().text_color(t.dim).child((machine?.state ?? "asleep").replace(/_/g, " "))))
           .when(rebuilt, el => el.child(h_flex().flex_none().gap(3).items_center().text_size(11).font_normal().text_color(t.dim)
             .child(div().max_w(140).truncate().child(repair?.error || "rebuilt ·"))
@@ -511,7 +546,8 @@ export class SpaceList {
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
-          .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().p(2).rounded(4).text_color(t.dim)
+          // Folded with logos, the + gives way so the name keeps its room.
+          .when(connected && !(folded && onMachine.length > 0), el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().p(2).rounded(4).text_color(t.dim)
             .tooltip(`New space on ${m ?? "this computer"}`).hover(s => s.bg(t.hover).text_color(t.foreground))
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); })
             .child(svg("mods/workspace-chrome/plus.svg").size(11))))
@@ -540,9 +576,26 @@ export class SpaceList {
           before += shut.length;
           return shut;
         }
-        const body = mine.length ? mine.map(draw) : [loading(m) ? loadingRow(m) : empty];
+        // Quiet spaces (no agents, not shown, no busy worktree under them) fold
+        // into one row; the order stays, so alt-1 to alt-9 still pick the same spaces.
+        const busy = r => (bySpace.get(r.w.id)?.length ?? 0) > 0 || r.w.active;
+        const quiet = new Set();
+        mine.forEach((r, i) => {
+          if (busy(r)) return;
+          if (!r.tree) for (let j = i + 1; j < mine.length && mine[j].tree; j++) if (busy(mine[j])) return;
+          quiet.add(r.w.id);
+        });
+        const quietShown = this.quietOpen.has(m) || quiet.size < 2;
+        const body = [];
+        let first = -1;
+        for (const r of mine) {
+          if (!quietShown && quiet.has(r.w.id)) continue;
+          if (r.w.active && first < 0) first = body.length;
+          body.push(...drawOpen(r));
+        }
+        if (quiet.size >= 2) body.push(this.quietRow(t, m, mine.filter(r => quiet.has(r.w.id)), quietShown, colors));
+        if (!mine.length) body.push(loading(m) ? loadingRow(m) : empty);
         const items = [head, ...guidanceCard, ...body.map((el, i) => inCard(el, i === 0 && !guidanceCard.length)), closing(m)];
-        const first = mine.findIndex(r => r.w.active);
         if (first >= 0) this.activeAt = before + 1 + guidanceCard.length + first;
         before += items.length;
         return items;
@@ -587,8 +640,44 @@ export class SpaceList {
       .when(g.behind > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(`\u2193${g.behind}`)));
   }
 
-  row({ w, i, g, tree }, t, color, fromIndex, sp) {
+  // "7 quiet spaces" with their tiles, or "Fold 7 quiet spaces" when listed.
+  quietRow(t, m, quiet, shown, colors) {
+    const n = quiet.length;
+    return h_flex().id(`machine-quiet-${m ?? "local"}`).h(28).flex_none().pl(10).pr(9).gap(8).items_center().rounded(6)
+      .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.muted)).cursor_pointer()
+      .on_click((_e, cx) => {
+        shown ? this.quietOpen.delete(m) : this.quietOpen.add(m);
+        this.save("spaces.quietOpen", [...this.quietOpen]);
+        cx.notify();
+      })
+      .child(svg(`mods/workspace-chrome/chevron-${shown ? "down" : "right"}.svg`).size(12).flex_none())
+      .child(div().flex_none().child(shown ? `Fold ${n} quiet spaces` : `${n} quiet spaces`))
+      .when(!shown, el => el.child(h_flex().min_w(0).gap(3).overflow_hidden()
+        .children(quiet.filter(r => !r.tree).map(r => div().size(8).flex_none().rounded(2.5).bg(tileColors(t, colors[r.w.id]).tile)))));
+  }
+
+  // One agent of the selected space, on an elbow under its row: logo, task,
+  // its tab when the space has several, and how long (or "needs you").
+  agentRow(t, a, tree, task, manyTabs, now) {
+    const left = tree ? 36 : 16.5;
+    const right = a.status === "blocked" ? div().flex_none().text_size(11).text_color(t.blocked).child("needs you")
+      : div().flex_none().text_size(11).text_color(t.dim).child(a.since ? age(now - a.since) : "");
+    return h_flex().id(`space-agent-${a.address}`).relative().h(28).flex_none().pl(left + 18).pr(10).gap(8).items_center().rounded(6)
+      .when(a.status === "blocked", el => el.bg(alpha(t.blocked, 0.05)))
+      .hover(s => s.bg(t.hover)).cursor_pointer()
+      .tooltip([task, a.tab_name, a.program?.name].filter(Boolean).join(" \u00b7 "))
+      .on_click((_e, cx) => { cx.stop_propagation(); run("pane.focus", { pane: a.pane }); })
+      .child(div().absolute().left(left).top(-8).w(12).h(22).border_l(1).border_b(1).border_color(t.border).rounded_bl(5))
+      .child(agentIcon(t, a.program, a.status, { slot: 16, size: 14 }) ?? div().size(16))
+      .child(div().flex_1().min_w(0).truncate().text_size(12.5)
+        .text_color(a.focused ? t.accent : a.status === "idle" ? t.dim : t.foreground).child(task))
+      .when(manyTabs && Boolean(a.tab_name) && a.tab_name !== task, el => el.child(div().flex_none().max_w(70).truncate().text_size(11).text_color(t.dim).child(a.tab_name)))
+      .child(right);
+  }
+
+  row({ w, i, g, tree }, t, color, fromIndex, sp, own = []) {
     const on = w.active;
+    const calls = own.some(a => a.status === "blocked");
     const emoji = EMOJI.exec(w.name)?.[0];
     return v_flex()
       .relative()
@@ -600,6 +689,7 @@ export class SpaceList {
       .justify_center()
       .rounded(6)
       .when(on, (el) => el.bg(t.selected))
+      .when(!on && calls, (el) => el.bg(alpha(t.blocked, 0.05)))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
@@ -643,7 +733,9 @@ export class SpaceList {
           .when(!tree, el => el.child(spaceTile(t, w.name, color, 18, 10.5, on)))
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_size(tree ? 12.5 : 13)
             .text_color(on ? t.accent : tree ? t.muted : t.foreground).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() || w.name : w.name))
-          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1()),
+          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())
+          // Its agents' logos, most urgent first; the selected row lists them instead.
+          .when(!on && own.length > 0, el => el.child(logoStack(t, own))),
       );
   }
 

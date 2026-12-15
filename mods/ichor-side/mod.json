@@ -1,1 +1,1 @@
-{ "place": "none", "title": "Ichor sidebar" }
+{"place": "none", "title": "Ichor sidebar", "overlay": {"kind": "dialog", "width": 0.84, "height": 0.8, "props": {"map": true}}}

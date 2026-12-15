@@ -14,13 +14,15 @@ import { agents, checking, hc, layout, openOverlay, props, run, setShared, share
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, icon } from "./menus.js";
 import { SpaceList } from "./spaces.js";
-import { COLUMNS, GEAR, heading } from "./ichor.js";
+import { AgentMap } from "./map.js";
+import { COLUMNS, GEAR, MAP, heading, tones } from "./ichor.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
 
 export default class SheetSide extends View {
   init(_props, cx) {
     const options = props();
     if (options?.menu) { this.menu = new SidebarMenu(options, cx); return; }
+    if (options?.map) { this.map = new AgentMap(cx); return; }
     this.part = options?.part ?? "spaces";
     const persist = !checking();
     if (this.part === "spaces") {
@@ -73,6 +75,8 @@ export default class SheetSide extends View {
   top(t, narrow, mac) {
     const label = narrow ? "Expand sidebar" : sidebarMode() === "hide" ? "Hide sidebar" : "Fold sidebar";
     const toggle = this.button(t, "sheet-sidebar-toggle", COLUMNS, label, toggleSidebar, { size: 14, color: t.muted });
+    // The map of every machine, space and agent (also ctrl-shift-m).
+    const map = this.button(t, "sheet-map", MAP, "Map of your agents (ctrl-shift-m)", () => run("mod.open", { name: "ichor-map" }), { size: 14, color: t.muted });
     const hasLights = mac && !window()?.fullscreen;
     if (narrow) {
       // The bottom expand button stays clear of the native title bar at any zoom.
@@ -81,17 +85,23 @@ export default class SheetSide extends View {
     }
 
     // The window buttons take this row's left side, so the search field sits under them.
-    if (hasLights) return h_flex().size_full().pt(1).pr(10).items_center().justify_end().child(toggle);
-    return h_flex().size_full().pt(1).pl(12).pr(10).gap(8).items_center().child(this.search(t)).child(toggle);
+    if (hasLights) return h_flex().size_full().pt(1).pr(10).gap(2).items_center().justify_end().child(map).child(toggle);
+    return h_flex().size_full().pt(1).pl(12).pr(10).gap(8).items_center().child(this.search(t)).child(h_flex().flex_none().gap(2).child(map).child(toggle));
   }
 
   // "Agents 12": the window has no status row to count them. Grouped by space, no
   // "Needs you" group says how many need you, so the heading does.
+  // By priority, working and idle agents sit on their spaces, so the heading
+  // counts them: "2 working · 3 idle".
   agentsHeading(t) {
     const list = agents();
     const needs = groupedBySpace() ? list.filter(a => a.status === "blocked").length : 0;
     const el = heading(t, "Agents", list.length || null);
-    return needs > 0 ? el.child(div().flex_none().text_size(11.5).text_color(t.blocked).child(`${needs} ${needs === 1 ? "needs" : "need"} you`)) : el;
+    if (needs > 0) return el.child(div().flex_none().text_size(11.5).text_color(t.blocked).child(`${needs} ${needs === 1 ? "needs" : "need"} you`));
+    if (groupedBySpace()) return el;
+    const working = list.filter(a => a.status === "working").length, idle = list.filter(a => a.status === "idle").length;
+    const sum = [working ? `${working} working` : "", idle ? `${idle} idle` : ""].filter(Boolean).join(" \u00b7 ");
+    return sum ? el.child(div().flex_none().text_size(11.5).text_color(tones(t).count).child(sum)) : el;
   }
 
   footer(t, narrow) {
@@ -193,6 +203,7 @@ export default class SheetSide extends View {
   render() {
     const t = theme();
     if (this.menu) return this.menu.render(t);
+    if (this.map) return this.map.render(t);
     const root = layout();
     const node = findNode(root, SIDEBAR.id);
     const width = node?.size?.px ?? DEFAULT_SIDEBAR_WIDTH;

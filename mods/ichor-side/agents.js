@@ -6,62 +6,19 @@
 // then the space's letter tile at 13 px and the space name in fog. Section
 // headings are sentence case in a quiet grey with a fainter count; the agents
 // that need you sit in a faint alarm-tinted card under an alarm heading, in
-// place of a rule on each row. Clicks, drags, folds, pins and helpers are unchanged.
+// place of a rule on each row. By priority, working and idle agents are left to
+// their space rows (the heading counts them) and Done stays folded to one line
+// with its logos. Clicks, drags, folds, pins and helpers are unchanged.
 
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";
 import { agentIcon, alpha, mark, needsRule, tones } from "./ichor.js";
 import { spaceTile } from "./spaces.js";
+import { age, labelsFor, logoStack, urgency } from "./onspaces.js";
 
-const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
-const urgency = status => rank[status] ?? 0;
 const sections = { blocked: "Needs you", done: "Done", working: "Working", idle: "Idle" };
 export const groupedBySpace = () => shared("agents.sort") === "grouped";
-
-// Keep the same title rules as the shipped Agents list.
-const clean = s => (s ?? "").replace(/^(?:\[ [!.] \] |[✋⏳]\uFE0F?(?=\s)|(?!(?:\p{Emoji}\uFE0F|[#*]\u20E3))[^\p{L}\p{N}\p{Ps}\p{Pi}\p{Emoji_Presentation}])+/u, "").trim();
-
-function labelsFor(list) {
-  const leads = new Map();
-  for (const pane of panes()) {
-    if (!pane.terminal) continue;
-    const lead = leads.get(pane.tab);
-    if (!lead || (!lead.program?.agent && (pane.program?.agent || (!lead.focused && pane.focused)))) leads.set(pane.tab, pane);
-  }
-  const tabs = new Map(spaces().flatMap(s => s.tabs).map(tab => [tab.id, tab]));
-  const counts = new Map();
-  for (const a of list) counts.set(a.tab, (counts.get(a.tab) ?? 0) + 1);
-  const labels = new Map();
-  const seen = new Map();
-  for (const a of list) {
-    const tab = tabs.get(a.tab);
-    const many = counts.get(a.tab) > 1;
-    const lead = many ? a : leads.get(a.tab);
-    const program = lead?.program?.name;
-    const live = clean(lead?.title);
-    const path = /^[~/]|^[A-Za-z]:\\/.test((lead?.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
-    const telling = live && live !== (lead?.terminal ?? lead?.address) && live !== program && !path && !live.includes("@") && live.toLowerCase() !== lead?.program?.key;
-    const label = tab ? ((tab.name === program || !tab.named || many) && telling ? live : tab.name) : a.title || a.program?.name || "";
-    const detail = /^\d+$/.test(label) ? null : label;
-    const key = JSON.stringify([a.space_name, detail]);
-    seen.set(key, (seen.get(key) ?? 0) + 1);
-    labels.set(a.address, { label, detail, key });
-  }
-  for (const entry of labels.values()) {
-    if (entry.detail === null && seen.get(entry.key) > 1) entry.detail = entry.label;
-  }
-  return labels;
-}
-
-function age(ms) {
-  const minutes = Math.floor(ms / 60000);
-  if (minutes < 1) return "<1m";
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
-}
-
 
 // Agent address -> helpers folded (true) or shown (false), as the person last chose. Read fresh
 // each time: several copies of this mod share the store, and none may write over another's click.
@@ -77,6 +34,7 @@ export class AgentList {
   constructor(cx, persist) {
     this.persist = persist;
     this.idleOpen = localStorage.getItem("idle.open") === "true";
+    this.doneOpen = localStorage.getItem("done.open") === "true";
     this.folded = new Set();
     this.pendingPins = new Map();
     this.writingPins = new Set();
@@ -316,13 +274,19 @@ export class AgentList {
     for (const item of rest) {
       const { agent, state } = item;
       const section = state ?? "idle";
+      // By priority, working and idle agents live on their spaces above: the
+      // heading counts them, and this list keeps what needs you.
+      if (byPriority && (section === "working" || section === "idle")) continue;
       const id = byPriority ? `status-${section}` : `space-${agent.space}`;
       if (groups.at(-1)?.id === id) groups.at(-1).members.push(item);
       else groups.push({ id, label: byPriority ? sections[section] : agent.space_name, members: [item], state: byPriority ? section : null });
     }
+    if (byPriority && !groups.length && ordered.length) return [h_flex().flex_none().h(30).pl(16).pr(10).items_center()
+      .text_size(12).text_color(t.dim).child("Nothing needs you. They're on their spaces above.")];
     return groups.flatMap(({ id, label, members, state }) => {
       const idle = state === "idle";
-      const open = idle ? this.idleOpen : !this.folded.has(id);
+      const doneList = state === "done";
+      const open = idle ? this.idleOpen : doneList ? this.doneOpen : !this.folded.has(id);
       const top = members.reduce((top, { agent }) => urgency(agent.status) > urgency(top) ? agent.status : top, null);
       // Values stay neutral: only the Needs you heading is red, in its faint card.
       const c = tones(t);
@@ -332,18 +296,22 @@ export class AgentList {
         .when(!needs, el => el.mt(6).h(26).pl(10).pr(6).text_color(c.heading))
         .child(div().truncate().child(label))
         .when(byPriority || !open, el => el.child(div().text_size(11).font_normal().text_color(needs ? alpha(t.blocked, 0.7) : c.count).child(String(members.length))))
+        .when(doneList && !open, el => el.child(logoStack(t, members.map(({ agent }) => agent), { max: 3, size: 12, slot: 14 })))
         .rounded(6).hover(s => s.bg(t.hover)).cursor_pointer()
         .on_click((_e, cx) => {
           if (idle) {
             this.idleOpen = !open;
             if (this.persist) localStorage.setItem("idle.open", String(this.idleOpen));
+          } else if (doneList) {
+            this.doneOpen = !open;
+            if (this.persist) localStorage.setItem("done.open", String(this.doneOpen));
           } else if (open) this.folded.add(id);
           else this.folded.delete(id);
           cx.notify();
         })
         .child(div().flex_1())
         .when(!open && !byPriority && top === "blocked", el => el.child(mark(t, top)))
-        .when(!open || idle, el => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(12).text_color(t.dim)));
+        .when(!open || idle || doneList, el => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(12).text_color(t.dim)));
       const choices = helperChoices();
       const body = open ? members.flatMap(({ agent: a }) => {
         const kids = helpers.get(a.address);

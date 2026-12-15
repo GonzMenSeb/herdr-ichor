@@ -6,8 +6,10 @@ A dark layout for [Herdr](https://herdr.dev) 0.1.21+. Everything at rest is grey
 
 ## What it changes
 
-- **Sidebar:** spaces are grouped in one card per machine (this computer, then each SSH machine with its connection dot). Each space has a colored letter tile; worktrees hang under their checkout.
-- **Agents:** each agent shows its own logo, and the logo is the status. When an agent needs you, its logo beats and the row moves into a faint red Needs you card. Done, Working and Idle follow.
+- **Sidebar:** spaces are grouped in one card per machine (this computer, then each SSH machine with a connection dot on its icon). Each space has a colored letter tile; worktrees hang under their checkout.
+- **Agents on their spaces:** each space row ends with the logos of the agents running in it, and the logo is the status: it beats when the agent needs you, and the row turns faintly red. The space you're in opens to list its agents; click one to focus it. An agent whose folder is in a linked worktree shows on that worktree's row. A folded machine card still shows its agents' logos, and spaces with no agents fold into one "quiet spaces" row.
+- **Agents list:** only what needs you (a faint red Needs you card) and a folded Done line. Working and idle agents are counted in its heading.
+- **Map:** `ctrl-shift-m` (or the map button at the top of the sidebar) opens every machine, space and agent at once.
 - **Panes:** dark cards on a near-black canvas. The focused pane gets a 1 px red outline.
 - **Git views** (right panel, next to Files and Changes):
   - **Tree:** changed files as a folder tree, by Working, Staged, Both or Branch.
@@ -32,7 +34,7 @@ cp -r mods/ichor-* ~/.config/herdr-app/mods/
 for m in mods/ichor-*; do herdr-app check ~/.config/herdr-app/$m; done
 ```
 
-Pick **Ichor** in the layout menu, then restart Herdr once so it loads the bundled font. `programs.ichor.json` is optional: merge it into `~/.config/herdr-app/programs.json` to get names and logos for six agents Herdr doesn't list yet (Qwen Code, Cline, Devin, Kilo Code, Aider, Droid).
+Merge `keys.json` into `~/.config/herdr-app/keys.json` for the map key (`ctrl-shift-m`). Pick **Ichor** in the layout menu, then restart Herdr once so it loads the bundled font. `programs.ichor.json` is optional: merge it into `~/.config/herdr-app/programs.json` to get names and logos for six agents Herdr doesn't list yet (Qwen Code, Cline, Devin, Kilo Code, Aider, Droid).
 
 ## Make it yours
 

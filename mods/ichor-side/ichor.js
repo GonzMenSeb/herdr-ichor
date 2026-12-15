@@ -10,6 +10,7 @@ export const RING = "mods/ichor-side/ring.svg";
 export const WORKTREE = "mods/ichor-side/worktree.svg";
 export const COLUMNS = "mods/ichor-side/columns.svg";
 export const GEAR = "mods/ichor-side/gear.svg";
+export const MAP = "mods/ichor-side/map.svg";
 
 // An agent shows its maker's own logo, exactly as Herdr's program table gives
 // it: a picture in its own colours, or a one-colour mark drawn in the text
