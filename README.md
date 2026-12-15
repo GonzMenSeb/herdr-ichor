@@ -1,5 +1,9 @@
 # Ichor for Herdr
 
+[![Herdr](https://img.shields.io/badge/Herdr-0.1.21%2B-8a1c2b)](https://herdr.dev)
+[![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](mods)
+[![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+
 A dark layout for [Herdr](https://herdr.dev) 0.1.21+, made for running many coding agents at once.
 
 With five agents across three machines, the hard part is knowing where each one is and which one is waiting on you. Ichor puts every agent on the space it works in and keeps the window quiet. Everything at rest is grey, so red stands out: an agent that needs you, the focused pane, a deleted line, HEAD's lane in the commit graph. When an agent needs you, its logo beats like a heart. Press one key and a map shows every machine, space and agent at once.
