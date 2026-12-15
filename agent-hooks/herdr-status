@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+# herdr-status: report a coding agent's state to Herdr (OSC 7501) from the agent's own hooks.
+# Usage: herdr-status <cursor|gemini|hermes> <hook event>. Inert outside Herdr; never fails the hook.
+import base64, json, os, select, signal, sys, time
+
+CURSOR_REPLY = {"sessionStart": {"continue": True}, "beforeSubmitPrompt": {"continue": True}}
+HOLDER = {"cursor": b"cursor-agent", "gemini": b"gemini", "hermes": b"hermes"}
+
+
+def payload():
+    data, deadline = b"", time.monotonic() + 0.4
+    try:
+        fd = sys.stdin.fileno()
+        while len(data) < 8 << 20:
+            left = deadline - time.monotonic()
+            if left <= 0 or not select.select([fd], [], [], left)[0]:
+                break
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            data += chunk
+        value = json.loads(data.decode("utf-8", "replace") or "{}")
+        return value if isinstance(value, dict) else {}
+    except Exception:
+        return {}
+
+
+def cursor(event):
+    if event == "stop":
+        return {"completed": "done", "error": "error", "aborted": "idle"}.get(payload().get("status"), "done"), None, None
+    return {"sessionStart": "idle", "beforeSubmitPrompt": "working", "postToolUse": "working", "sessionEnd": "clear"}.get(event), None, None
+
+
+def gemini(event):
+    if event == "Notification":
+        p = payload()
+        if p.get("notification_type") != "ToolPermission":
+            return None, None, None
+        details = p.get("details") if isinstance(p.get("details"), dict) else {}
+        return "blocked", "question" if details.get("type") == "ask_user" else "permission", p.get("message")
+    return {"SessionStart": "idle", "BeforeAgent": "working", "AfterTool": "working", "AfterAgent": "done", "SessionEnd": "clear"}.get(event), None, None
+
+
+def hermes(event):
+    p = payload()
+    extra = p.get("extra") if isinstance(p.get("extra"), dict) else {}
+    session = p.get("session_id") if isinstance(p.get("session_id"), str) else ""
+    if event in ("pre_llm_call", "on_session_end") and (extra.get("platform") == "subagent" or session.startswith("bg_")):
+        return None, None, None
+    if event in ("pre_llm_call", "post_approval_response", "post_tool_call"):
+        return "working", None, None
+    if event == "pre_approval_request" and extra.get("surface") != "smart":
+        return "blocked", "permission", extra.get("description") or extra.get("command")
+    if event == "pre_tool_call" and p.get("tool_name") == "clarify":
+        questions = p.get("tool_input", {}).get("questions") if isinstance(p.get("tool_input"), dict) else None
+        first = questions[0] if isinstance(questions, list) and questions and isinstance(questions[0], dict) else {}
+        return "blocked", "question", first.get("question")
+    if event == "on_session_end":
+        return "idle" if extra.get("interrupted") else "error" if extra.get("failed") else "done", None, None
+    return None, None, None
+
+
+def record(app, state, kind, msg):
+    fields = ["state=" + state]
+    if kind:
+        fields.append("kind=" + kind)
+    fields.append("app=" + app)
+    if isinstance(msg, str):
+        text = " ".join("".join(c if c.isprintable() else " " for c in msg).split())[:200]
+        if text:
+            fields.append("msg=" + base64.b64encode(text.encode()).decode())
+    return ("\x1b]7501;" + ":".join(fields) + "\x1b\\").encode()
+
+
+def terminal(app):
+    pid, me = os.getppid(), os.environ.get("HC_TERMINAL_ID", "").encode()
+    for _ in range(32):
+        if pid <= 1:
+            return None
+        with open(f"/proc/{pid}/stat") as f:
+            fields = f.read().rsplit(")", 1)[1].split()
+        ppid, tty_nr = int(fields[1]), int(fields[4])
+        for n in (0, 1, 2):
+            try:
+                path = os.readlink(f"/proc/{pid}/fd/{n}")
+            except OSError:
+                continue
+            if tty_nr and path.startswith("/dev/pts/") and os.stat(path).st_rdev == tty_nr:
+                with open(f"/proc/{pid}/environ", "rb") as f:
+                    env = dict(v.split(b"=", 1) for v in f.read().split(b"\0") if b"=" in v)
+                with open(f"/proc/{pid}/cmdline", "rb") as f:
+                    cmdline = f.read()
+                if env.get(b"HC_TERMINAL_ID") != me or HOLDER[app] not in cmdline:
+                    return None
+                return os.open(path, os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK)
+        pid = ppid
+    return None
+
+
+def main():
+    signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+    app, event = (sys.argv[1:3] + ["", ""])[:2]
+    if app == "cursor":
+        sys.stdout.write(json.dumps(CURSOR_REPLY.get(event, {})) + "\n")
+        sys.stdout.flush()
+    handler = {"cursor": cursor, "gemini": gemini, "hermes": hermes}.get(app)
+    if not handler or not os.environ.get("HC_TERMINAL_ID"):
+        return
+    state, kind, msg = handler(event)
+    if not state:
+        return
+    fd = terminal(app)
+    if fd is not None:
+        try:
+            os.write(fd, record(app, state, kind, msg))
+        finally:
+            os.close(fd)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BaseException:
+        pass
+    sys.exit(0)

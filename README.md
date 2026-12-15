@@ -30,6 +30,8 @@ The space you're in opens to list its agents, each with its task and how long it
 
 The same logo, beat and dimming show on the sidebar row, the tab and the pane header.
 
+Every agent Herdr recognises shows up, even one that never tells Herdr what it is doing: its logo sits on its space row and in the map, still, and the Agents heading counts it as silent. Claude Code, Codex, Antigravity and Kiro report their state themselves. For Cursor, Gemini CLI and Hermes, [agent-hooks](agent-hooks/README.md) adds a small hook so they report working, done and (Gemini, Hermes) needs you too.
+
 ## The map
 
 Press `ctrl-shift-m`, or the map button at the top of the sidebar, to see every machine, space and agent at once.
@@ -125,6 +127,7 @@ mods/ichor-graph/     commit graph
 mods/ichor-blame/     blame (parser ported from vscode-gitblame, in vendor/)
 mods/ichor-view/      read-only file viewer
 keys.json             the map key, to merge into Herdr's keys.json
+agent-hooks/          herdr-status, a hook that makes Cursor, Gemini and Hermes report their state
 programs.ichor.json   extra agents for Herdr's new-agent menu
 RECIPE.md             full spec for rebuilding it; also what Herdr's gallery reads
 ```
