@@ -1,6 +1,6 @@
 // Agents on their spaces: which space row each agent belongs to, the logo stacks
 // that show them there, and the words its rows use. Shared by the sidebar's
-// spaces and agents lists and by the ichor-map dialog. Part of herdr-ichor.
+// spaces and agents lists and by the map dialog. Part of herdr-ichor.
 // MIT License. Copyright 2026 Sebastián Mendoza González.
 
 import { div } from "gpui-kit";

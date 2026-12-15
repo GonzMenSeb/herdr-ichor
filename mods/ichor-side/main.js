@@ -76,7 +76,7 @@ export default class SheetSide extends View {
     const label = narrow ? "Expand sidebar" : sidebarMode() === "hide" ? "Hide sidebar" : "Fold sidebar";
     const toggle = this.button(t, "sheet-sidebar-toggle", COLUMNS, label, toggleSidebar, { size: 14, color: t.muted });
     // The map of every machine, space and agent (also ctrl-shift-m).
-    const map = this.button(t, "sheet-map", MAP, "Map of your agents (ctrl-shift-m)", () => run("mod.open", { name: "ichor-map" }), { size: 14, color: t.muted });
+    const map = this.button(t, "sheet-map", MAP, "Map of your agents (ctrl-shift-m)", () => run("mod.open", { name: "ichor-side" }), { size: 14, color: t.muted });
     const hasLights = mac && !window()?.fullscreen;
     if (narrow) {
       // The bottom expand button stays clear of the native title bar at any zoom.
