@@ -12,11 +12,11 @@
 
 </div>
 
-Ichor is a full Herdr layout: a theme, a sidebar, a tab bar, a pane header and four git views, all in one palette. Everything at rest is grey. Red appears only when something is happening: an agent working breathes in arterial red, an agent that needs you turns alarm red with a rule down its row, and deleted lines stay red so a diff still reads at a glance.
+Ichor is a full Herdr layout: a theme, a sidebar, a tab bar, a pane header and four git views, all in one palette. Everything at rest is grey. The agents keep their own logos, and the logo itself is the status: when an agent needs you, its logo beats like a heart. Red appears only when something needs you or was deleted: an alarm rule down the row of an agent that is waiting, and deleted lines in a diff.
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>Monochrome agents</b><br>Every agent Herdr knows gets one mark in one colour. You tell them apart by shape; the colour is saved for their state.</td>
+<td width="33%" valign="top"><b>The logo is the status</b><br>Every agent shows its maker's own logo, small, with no status dot beside it. When it needs you, the logo beats.</td>
 <td width="33%" valign="top"><b>Git, inside the window</b><br>Commit graph, blame, a tree of what changed, and a read-only viewer with Neovim-style Ichor colours. They open on the files your agents just touched.</td>
 <td width="33%" valign="top"><b>Light until you look</b><br>A view starts the first time you open it. Until then it runs nothing, reads nothing and draws nothing.</td>
 </tr>
@@ -26,30 +26,34 @@ Ichor is a full Herdr layout: a theme, a sidebar, a tab bar, a pane header and f
 
 ## Agents
 
-Herdr ships coloured brand tiles for each coding agent. Ichor redraws all of them as one-colour marks on a 20 px smoke tile, so the sidebar stays quiet and the only colour left is the status dot.
+Each agent shows the logo Herdr already knows it by, at 14 to 16 px: a picture in its own colours, or a one-colour mark in bone. There is no status dot. The logo carries the state.
 
-![Every agent Herdr knows, in Ichor](previews/agents.png)
+<p align="center"><img src="previews/heartbeat.gif" width="268" alt="Three agents that need you: their logos beat"></p>
 
 | State | How it looks |
 |---|---|
-| **Working** | A 6 px arterial dot `#d42a35` that breathes (opacity 0.3 to 1 over 2 s, a native loop, no timer) |
-| **Needs you** | Alarm dot `#ff4545`, the words "needs you", and a 2 px alarm rule down the left of the row. The section heading turns alarm too |
-| **Done** | A solid ivory dot `#f2ebe9`, until you look |
-| **Idle** | A 6 px mute ring `#5c5459` |
+| **Needs you** | The logo **beats**: it swells to 136 % and contracts again, once every 1.1 s, with a fast swell and a slow settle. It grows inside a fixed slot, so nothing around it moves. The row also gets "needs you" in alarm `#ff4545` and a 2 px alarm rule down its left edge, and moves under the Needs you heading |
+| **Working** | The logo at full strength, still. The time since it started sits on the right |
+| **Done** | The logo at full strength, under Done, until you look |
+| **Idle** | The logo dimmed to 45 % |
 
-The same dot sits on the tab, in the pane header and in the hidden-tabs menu, so a state reads the same wherever you meet it.
+The beat is a native size loop on the logo alone (no timer, nothing else redraws its frame), and it only runs while that agent waits for you. The same logo and the same beat appear on the tab, in the pane header and in the hidden-tabs menu.
+
+![Every agent, in its own logo](previews/agents.png)
+
+**Agents Herdr doesn't list yet.** Herdr 0.1.21 can start 19 coding agents from its menu. [`programs.ichor.json`](programs.ichor.json) adds six more: Qwen Code, Cline, Devin and Kilo Code with their own logos (from [LobeHub icons](https://github.com/lobehub/lobe-icons), MIT), and Aider and Droid, which have no openly licensed small logo, with Herdr's generic agent mark. Merge it into `~/.config/herdr-app/programs.json` to have them named, given their logo and offered in Herdr's new-agent menu.
 
 <table>
 <tr>
-<td width="38%" valign="top"><img src="previews/sidebar-agents.png" alt="The sidebar with 19 agents grouped by state"></td>
+<td width="38%" valign="top"><img src="previews/sidebar-agents.png" alt="The sidebar with 25 agents grouped by state"></td>
 <td valign="top">
 
 **The sidebar** keeps Herdr's own grouping (Needs you, Done, Working, Idle) and its sorting, pins and helpers. What changed is the look:
 
-- Agent rows: tile, then the space in bone, the task in fog, the time since the state changed in mute, then the dot.
+- Agent rows: the logo, then the space in bone, the task in fog, and on the right the time since the state changed in mute.
 - Spaces get grey marks instead of colours. A linked git worktree shows a branch glyph and its branch.
 - The clock starts at the time the agent reported its state, so a fresh window shows "6m", not "<1m" for everything.
-- Supported marks: Claude Code, Codex, Pi, OpenCode, Antigravity, Gemini, Cursor, Copilot, Amp, goose, Kiro, Kimi, Grok, Crush, Qoder, Hermes, oh-my-pi, PiG, DeepSeek Harness, and a generic mark for any other agent. Codex, Kiro and Crush are redrawn by hand, because their pictures have details that would vanish as a single-colour silhouette.
+- Logos: Claude Code, Codex, Pi, OpenCode, Antigravity, Gemini, Cursor, Copilot, Amp, goose, Kiro, Kimi, Grok, Crush, Qoder, Hermes, oh-my-pi, PiG, DeepSeek Harness and the rest of Herdr's table, plus Qwen Code, Cline, Devin and Kilo Code from this repo. Any other agent gets Herdr's generic mark.
 
 </td>
 </tr>
@@ -164,6 +168,9 @@ cd herdr-ichor
 cp layouts/ichor.json layouts/ichor.svg ~/.config/herdr-app/layouts/
 cp themes/ichor.json ~/.config/herdr-app/themes/
 cp -r mods/ichor-* ~/.config/herdr-app/mods/
+# Optional: names and logos for Qwen Code, Cline, Devin, Kilo Code, Aider, Droid.
+# Merge programs.ichor.json's "programs" into ~/.config/herdr-app/programs.json
+# (copy it there as programs.json if you have none).
 for m in mods/ichor-*; do herdr-app check ~/.config/herdr-app/$m; done
 ```
 
@@ -220,20 +227,21 @@ run("pane.split", { direction: "right", mod: "ichor-blame",   // or "ichor-view"
 layouts/ichor.json        the layout (adapted from Herdr's main)
 layouts/ichor.svg         its picture in Herdr's layout menu
 themes/ichor.json         the Ichor theme: UI tokens and the 16 terminal colours
-mods/ichor-side/          sidebar: spaces, agents, top and footer
+mods/ichor-side/          sidebar: spaces, agents, top and footer; icons/ holds the four added logos
 mods/ichor-tabs/          tab bar with the Files, Changes, Tree and Graph buttons
 mods/ichor-pane/          pane header with the worktree glyph
 mods/ichor-graph/         commit graph
 mods/ichor-blame/         blame, with the vscode-gitblame port in vendor/
 mods/ichor-view/          read-only file viewer
 mods/ichor-difftree/      changes tree
+programs.ichor.json       names and logos for six agents Herdr doesn't list yet
 RECIPE.md                 the brief to rebuild it from scratch, in Herdr's gallery format
 previews/                 the pictures in this README
 ```
 
 ### About the pictures
 
-They were made without a running Herdr. Each mod's real code was run against a mock of Herdr's API, with real `git` on a fixture repository, and its output drawn in a headless browser with the layout's sizes. The terminal text inside the panes is hand-written, since no mod draws it. They match the code, but a real window will differ in small ways: font hinting, native animations, and the parts Herdr itself draws. A real `herdr-app shot` will replace them.
+They were made without a running Herdr. Each mod's real code was run against a mock of Herdr's API, with real `git` on a fixture repository, and its output drawn in a headless browser with the layout's sizes. The terminal text inside the panes is hand-written, since no mod draws it. They match the code, but a real window will differ in small ways: font hinting and the parts Herdr itself draws. The heartbeat GIF samples the logo's size loop with Herdr's own curve at 14 points of one beat. A real `herdr-app shot` will replace them.
 
 ---
 
@@ -241,7 +249,7 @@ They were made without a running Herdr. Each mod's real code was run against a m
 
 - **Herdr** ([herdrdev/herdr-app](https://github.com/herdrdev/herdr-app), Apache-2.0). `ichor-side`, `ichor-tabs` and `ichor-pane` are adapted from Herdr's `sheet-side`, `sheet-tabs` and `sheet-pane`, and `layouts/ichor.json` from its `main` layout, all at 0.1.21. Each changed file says what changed at its top.
 - **vscode-gitblame** by Wade Anderson, maintained by [Sertion](https://github.com/Sertion/vscode-gitblame) (MIT). The blame parser and the age and date helpers in `mods/ichor-blame/vendor/gitblame/` are ported from v14.0.0.
-- **Agent marks** come through Herdr: [LobeHub icons](https://github.com/lobehub/lobe-icons) (MIT) and the agents' own marks, which are their owners' trademarks. Glyphs are [Lucide](https://lucide.dev) (ISC, with MIT Feather-derived icons).
+- **Agent logos** are the agents' own marks, which are their owners' trademarks. Most come through Herdr ([LobeHub icons](https://github.com/lobehub/lobe-icons), MIT, and the agents' own marks); Qwen Code, Cline, Devin and Kilo Code are bundled in `mods/ichor-side/icons/` from LobeHub icons 1.107.0 (MIT). Glyphs are [Lucide](https://lucide.dev) (ISC, with MIT Feather-derived icons).
 - Ichor's own work is **MIT**, © 2026 Sebastián Mendoza González. Files adapted from Herdr stay under **Apache-2.0**.
 
 See [LICENSE](LICENSE), [LICENSE-APACHE](LICENSE-APACHE), [NOTICE](NOTICE) and [licenses/](licenses/) for the full texts.

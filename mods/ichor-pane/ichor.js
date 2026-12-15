@@ -1,32 +1,43 @@
-// Ichor marks for pane headers: one-colour program glyphs and the 6 px status
-// dot. The art lives in mods/ichor-side, which this layout always has.
+// Ichor marks for pane headers: agents' own logos, which beat
+// when they need you.
 // Part of herdr-ichor. MIT License. Copyright 2026 Sebastián Mendoza González.
 
-import { div, svg } from "gpui-kit";
+import { div, svg, image } from "gpui-kit";
+import { h_flex } from "gpui-base";
 
-// Marks whose silhouette would be a blank shape, redrawn in one colour.
-const MONO = {
-  codex: "mods/ichor-side/agents/codex.svg",
-  kiro: "mods/ichor-side/agents/kiro.svg",
-  crush: "mods/ichor-side/agents/crush.svg",
-};
-const DOT = "mods/ichor-side/dot.svg";
 export const WORKTREE = "mods/ichor-side/worktree.svg";
 
-// svg() draws any program icon as its silhouette in one colour: no brand colours.
-export function glyph(program, size, color) {
-  const path = MONO[program?.key] ?? program?.icon ?? null;
-  return path ? svg(path).size(size).flex_none().text_color(color) : null;
+// An agent shows its maker's own logo, exactly as Herdr's program table gives
+// it: a picture in its own colours, or a one-colour mark drawn in the text
+// colour. Agents Herdr doesn't list get theirs from programs.ichor.json.
+const GENERIC = "icons/agent.svg";
+
+export function logo(t, program, size, color) {
+  const path = program?.icon ?? (program?.agent ? GENERIC : null);
+  if (!path) return null;
+  const tint = program?.icon ? program.tint !== false : true;
+  return tint ? svg(path).size(size).flex_none().text_color(color || t.foreground)
+    : image(path).size(size).flex_none();
 }
 
-// Working breathes in arterial (a native opacity loop, no timer), blocked is
-// alarm, done ivory. Idle shows nothing.
-export function statusDot(t, status) {
-  if (status === "working") return svg(DOT).size(6).flex_none().text_color(t.working)
-    .loop("opacity", { from: 0.3, to: 1, period: 2000 });
-  if (status === "blocked" || status === "done") return svg(DOT).size(6).flex_none().text_color(t[status]);
-  return null;
+// The logo is the status, no dot beside it. Needs you: it beats, swelling fast
+// and contracting inside a fixed slot so nothing around it moves (a native
+// size loop, no timer, and only while blocked). Idle sits back at 45 %.
+// Working and done are the logo at full strength.
+export const BEAT = 1100;
+/** @param {{ slot?: number, size?: number, color?: string }} [o] */
+export function agentIcon(t, program, status, o = {}) {
+  const { slot = 20, size = 14, color = "" } = o;
+  const pic = logo(t, program, size, color);
+  if (!pic) return null;
+  const big = Math.round(size * 1.36);
+  const shown = status === "blocked"
+    ? pic.loop("width", { from: size, to: big, period: BEAT, easing: "ease-in" })
+      .loop("height", { from: size, to: big, period: BEAT, easing: "ease-in" })
+    : pic;
+  return h_flex().size(slot).flex_none().items_center().justify_center()
+    .when(status === "idle", el => el.opacity(0.45))
+    .child(shown);
 }
 
-export const hasDot = status => status === "working" || status === "blocked" || status === "done";
 export const spacer = () => div().w(6).flex_none();

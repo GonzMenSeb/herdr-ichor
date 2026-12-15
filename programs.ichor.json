@@ -1,0 +1,10 @@
+{
+  "programs": {
+    "qwen": { "name": "Qwen Code", "icon": "mods/ichor-side/icons/qwen.svg", "tint": false, "tile": "#1c1d21", "color": "#ffffff", "match": ["qwen-code"], "run": ["qwen"] },
+    "cline": { "name": "Cline", "icon": "mods/ichor-side/icons/cline.svg", "tint": true, "tile": "#1c1d21", "color": "#ffffff", "run": ["cline"] },
+    "devin": { "name": "Devin", "icon": "mods/ichor-side/icons/devin.svg", "tint": true, "tile": "#1c1d21", "color": "#ffffff", "run": ["devin"] },
+    "kilo": { "name": "Kilo Code", "icon": "mods/ichor-side/icons/kilo.svg", "tint": true, "tile": "#1c1d21", "color": "#ffffff", "match": ["kilocode"], "run": ["kilo"] },
+    "aider": { "name": "Aider", "icon": "icons/agent.svg", "tint": true, "tile": "#1c1d21", "color": "#ffffff", "run": ["aider"] },
+    "droid": { "name": "Droid", "icon": "icons/agent.svg", "tint": true, "tile": "#1c1d21", "color": "#ffffff", "run": ["droid"] }
+  }
+}

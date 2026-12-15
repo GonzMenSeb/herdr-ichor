@@ -37,9 +37,11 @@ vscode-gitblame (https://github.com/Sertion/vscode-gitblame)
 
 LobeHub icons (https://github.com/lobehub/lobe-icons) and the agents' own marks
 
-  mods/ichor-side/agents/codex.svg, kiro.svg and crush.svg are one-colour
-  redraws of the Codex, Kiro and Crush marks that Herdr ships, which come from
-  LobeHub icons and the agents' own marks. Full licence:
+  mods/ichor-side/icons/qwen.svg, cline.svg, devin.svg and kilo.svg are the
+  Qwen, Cline, Devin and Kilo Code icons from @lobehub/icons-static-svg 1.107.0
+  (qwen-color.svg, cline.svg, devin.svg, kilocode.svg), unchanged but for the
+  1em size and inline style, replaced by a 24 px size. The other agent logos
+  Ichor shows are the ones Herdr ships. Full licence:
   licenses/LICENSE-LobeHub.txt.
 
   MIT License

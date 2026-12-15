@@ -3,10 +3,10 @@
 // - The active tab is the sheet's void with a 1 px seam hairline along its top
 //   and sides that flares into the sheet with the feet; its text is bone.
 //   Inactive tabs are fog on the crypt bar, with no fill until hovered.
-// - Program marks are drawn in one colour (svg silhouettes, three redrawn
-//   marks from mods/ichor-side), never as brand pictures.
-// - An agent's status on a tab is a 6 px dot: working breathes in arterial
-//   (native opacity loop), blocked alarm, done ivory, idle nothing.
+// - Each tab shows its lead program's own logo (the agent in the tab's most
+//   urgent state) and no status dot: the logo
+//   beats (native size loop) while an agent there needs you, and sits back
+//   at 45 % while idle.
 // - Panel buttons: Files and Changes as in Herdr, plus Tree (ichor-difftree)
 //   and Graph (ichor-graph). Files and Changes follow the welcome's choice in
 //   shared "workspace.panels"; panels this layout adds to its stack are
@@ -17,7 +17,15 @@ import { View, div, svg, PathBuilder, Background } from "gpui-kit";
 import { Button, h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, checking, run, openOverlay, closeOverlay, props, theme, window, shared, setShared, layout, settings } from "herdr";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarMode, sidebarWidthKey, resizeSidebar, rememberWidth, toggleSidebar, hideSidebar, showSidebar } from "./sidebar.js";
-import { glyph, statusDot, hasDot } from "./ichor.js";
+import { agentIcon } from "./ichor.js";
+
+// The pane whose logo stands for the tab: an agent in the tab's own (most
+// urgent) state, so the logo that beats is the one that needs you; else the
+// first agent, else the first pane.
+function leadPane(all, tab) {
+  const mine = all.filter(p => p.tab === tab.id);
+  return mine.find(p => p.program?.agent && p.status === tab.status) ?? mine.find(p => p.program?.agent) ?? mine[0];
+}
 
 // The welcome screen offers Files and Changes and records the choice in shared
 // "workspace.panels"; Herdr's layouts read it. The other panels in this
@@ -238,14 +246,13 @@ export default class Tabs extends View {
         cx.notify();
       })
       .children(tabs.map((tab, i) => {
-        const lead = allPanes.find(p => p.tab === tab.id && p.program?.agent) ?? allPanes.find(p => p.tab === tab.id);
+        const lead = leadPane(allPanes, tab);
         const program = lead?.program;
         return h_flex().id(`hidden-tab-${tab.id}`).h(31).px(8).gap(9).rounded(6).items_center().flex_none()
           .text_color(t.foreground).when(i === this.menu.at, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
           .on_click(() => pick(tab))
-          .child(div().size(14).flex_none().when(Boolean(program?.icon), el => el.child(glyph(program, 14, t.muted))))
-          .child(div().flex_1().min_w(0).truncate().child(label(tab, lead)))
-          .when(hasDot(tab.status), el => el.child(statusDot(t, tab.status)));
+          .child(div().size(16).flex_none().when(Boolean(program?.icon), el => el.child(agentIcon(t, program, tab.status, { slot: 16, size: 14, color: t.muted }))))
+          .child(div().flex_1().min_w(0).truncate().child(label(tab, lead)));
       }));
   }
 
@@ -306,7 +313,7 @@ export default class Tabs extends View {
     const foot = side => svg(`mods/ichor-tabs/foot-${side}.svg`).w(10).h(9).absolute().bottom(0).text_color(sheetColor ?? t.background);
     const footLine = side => svg(`mods/ichor-tabs/foot-${side}-line.svg`).w(10).h(9).absolute().bottom(0).text_color(t.border);
     const item = (c, i) => {
-      const lead = allPanes.find(p => p.tab === c.id && p.program?.agent) ?? allPanes.find(p => p.tab === c.id);
+      const lead = leadPane(allPanes, c);
       const program = lead?.program;
       const name = label(c, lead);
       const programSheet = c.active && sheetColor;
@@ -325,16 +332,15 @@ export default class Tabs extends View {
           else run("tab.select", { id: c.id });
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
-        .when(Boolean(program?.icon), el => el.child(div().flex_none().child(glyph(program, 14, ink))))
+        .when(Boolean(program?.icon), el => el.child(agentIcon(t, program, c.status, { slot: 16, size: 14, color: ink })))
         .child(div().min_w(0).max_w(170).truncate().child(name))
         .when(!squeeze && Boolean(c.zoomed), el => el.child(svg("mods/pane/unzoom.svg").size(12).flex_none().text_color(t.accent)))
-        .when(!squeeze && hasDot(c.status), el => el.child(statusDot(t, c.status)))
         .when(c.active && !squeeze, el => el.child(div().id(`close-${c.id}`).flex_none().text_color(closeInk ?? t.dim).hover(s => s.text_color(ink))
           .accessibility_label("Close tab").tooltip("Close tab")
           .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))));
       return h_flex().id(`tab-slot-${c.id}`).relative().h(TAB_HEIGHT).items_start().flex_none()
         .when(c.active && !compact, el => el.px(9))
-        // A rename or status dot on this or an earlier tab can push the active one out.
+        // A rename or a new logo on this or an earlier tab can push the active one out.
         .on_size_change((size, cx) => {
           this.widths.set(c.id, size.width / settings().zoom);
           if (i <= active) { this.scroll.scroll_to_item(active); cx.notify(); }

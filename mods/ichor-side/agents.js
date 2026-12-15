@@ -1,16 +1,15 @@
 // Adapted from Herdr's mods/sheet-side (Apache-2.0), agents.js, Herdr 0.1.21.
-// Changes: every agent's mark is drawn in one colour (bone) on a 20 px tile
-// instead of its brand picture; the name stays bone and the task is fog; the
-// status at the right edge is a 6 px dot (working breathes in arterial,
-// blocked is alarm with "needs you", done ivory, idle a mute ring) instead of
-// the spinner and the "Needs you" pill; a row that needs the person gets a
+// Changes: each agent shows its own logo with no status dot or spinner: the
+// logo beats (native size loop) while the agent needs you and sits back at
+// 45 % while idle; "needs you" in alarm replaces the pill; the name stays
+// bone and the task is fog; a row that needs the person gets a
 // 2 px alarm rule on its left edge; section headings are small caps in fog
 // (Needs you in alarm). Clicks, drags, folds, pins and helpers are unchanged.
 
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";
-import { caps, glyph, mark, needsRule, tile } from "./ichor.js";
+import { agentIcon, caps, logo, mark, needsRule } from "./ichor.js";
 
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
 const urgency = status => rank[status] ?? 0;
@@ -201,7 +200,7 @@ export class AgentList {
         cx.notify();
       })
       .on_click(() => run("pane.focus", { pane: a.pane }))
-      .child(div().id(`agent-icon-${a.address}`).flex_none().child(tile(t, a.program, { on: a.focused }))
+      .child(div().id(`agent-icon-${a.address}`).flex_none().child(agentIcon(t, a.program, a.status, { slot: 20, size: 16 }) ?? div().size(20))
         .when(members.length > 0 && !forced, icon => icon.on_click(toggle)))
       .child(h_flex().flex_1().min_w(0).items_center().gap(6)
         .child(div().min_w(0).max_w(full && detail ? 112 : 200).truncate().text_color(t.foreground).child(title))
@@ -228,7 +227,7 @@ export class AgentList {
   }
 
   subRow(t, parent, { terminal: k, status, lines }, shown, listed, byPriority) {
-    const pic = glyph(k.program, 12, k.address === shown ? t.foreground : t.muted);
+    const pic = agentIcon(t, k.program, status, { slot: 14, size: 12, color: k.address === shown ? t.foreground : t.muted });
     return h_flex().id(`helper-${parent}-${k.address}`).relative().h(26).pl(28).pr(8).rounded(6).flex_none().items_center()
       .when(status === "blocked", el => el.child(needsRule(t)))
       .when(k.address === shown, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
@@ -289,9 +288,8 @@ export class AgentList {
       .rounded(6).flex_none().items_center().when(a.focused, el => el.bg(t.selected)).hover(s => s.bg(t.hover))
       .when(a.status === "blocked", el => el.child(needsRule(t)))
       .tooltip(`${a.space_name} · ${a.tab_name}`).on_click(() => run("pane.focus", { pane: a.pane }))
-      .child(h_flex().flex_1().min_w(0).justify_end().child(a.program?.icon || a.program?.agent ? tile(t, a.program, { on: a.focused })
-        : div().text_color(a.focused ? t.foreground : t.muted).child(String(i + 1))))
-      .child(mark(t, a.status, true))));
+      .child(h_flex().flex_1().min_w(0).justify_center().child(a.program?.icon || a.program?.agent ? agentIcon(t, a.program, a.status, { slot: 22, size: 16 })
+        : div().text_color(a.focused ? t.foreground : t.muted).child(String(i + 1))))));
 
     const titles = labelsFor(ordered.map(({ agent }) => agent));
     const shown = focused()?.agent;
@@ -321,7 +319,7 @@ export class AgentList {
           cx.notify();
         })
         .child(div().flex_1())
-        .when(!open && !byPriority && top && top !== "idle", el => el.child(mark(t, top, true)))
+        .when(!open && !byPriority && top === "blocked", el => el.child(mark(t, top)))
         .when(!open || idle, el => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(12).text_color(t.dim)));
       const choices = helperChoices();
       return [header, ...(open ? members.flatMap(({ agent: a }) => {

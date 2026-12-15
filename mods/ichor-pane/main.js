@@ -1,15 +1,14 @@
 // Adapted from Herdr's mods/sheet-pane (Apache-2.0), main.js, Herdr 0.1.21.
-// Changes: program marks are drawn in one colour (no brand pictures); the
-// status is a 6 px dot (working breathes in arterial with a native opacity
-// loop, blocked is alarm with "needs you", done ivory) instead of the spinner,
-// pill and 7 px dot; when the pane's folder is a linked git worktree, the
+// Changes: the program's own logo carries the status, with no dot: it beats
+// (native size loop) while the agent needs you, next to "needs you" in alarm,
+// and sits back at 45 % while idle; the spinner and pill are gone; when the pane's folder is a linked git worktree, the
 // branch gets the Ichor worktree glyph. That check runs `git rev-parse` once
 // per folder (on the space's machine) and never during `herdr-app check`.
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { panes, props, run, theme, home, spaces, exec, checking } from "herdr";
-import { glyph, statusDot, WORKTREE } from "./ichor.js";
+import { agentIcon, WORKTREE } from "./ichor.js";
 
 function folder(cwd) {
   if (!cwd) return "";
@@ -94,7 +93,7 @@ export default class Pane extends View {
     // A program that sets no title leaves the terminal's address ("t16"): that isn't a name.
     const title = p.title && p.title !== p.terminal && !/^t\d+$/.test(p.title) ? p.title : null;
     const name = p.name || ((p.program?.agent || p.program?.shell) && p.program.name) || title || p.program?.name || "terminal";
-    const pic = p.program?.icon ? glyph(p.program, 14, p.focused ? t.foreground : t.muted) : null;
+    const pic = p.program?.icon ? agentIcon(t, p.program, p.status, { slot: 18, size: 14, color: p.focused ? t.foreground : t.muted }) : null;
     const st = p.status;
     return h_flex()
       .id(`pane-head-${pane}`)
@@ -121,7 +120,6 @@ export default class Pane extends View {
           .when(!this.linked, el => el.child(div().flex_none().child("·")))
           .child(div().min_w(0).truncate().text_color(this.linked ? t.muted : t.dim).child(p.branch))))
       .when(st === "blocked", el => el.child(div().flex_none().text_size(11).text_color(t.blocked).child("needs you")))
-      .when(Boolean(statusDot(t, st)), el => el.child(statusDot(t, st)))
       .when(this.hovered, el => el
         .child(this.button(t, `ph-r-${pane}`, "split-right", "pane.split", { direction: "right", pane }))
         .child(this.button(t, `ph-d-${pane}`, "split-down", "pane.split", { direction: "down", pane }))

@@ -1,63 +1,53 @@
-// Ichor marks for the sidebar: one-colour program glyphs on a tile, and the
-// status dots every Ichor list uses. Part of herdr-ichor.
+// Ichor marks for the sidebar: agents' own logos, which beat when they need
+// you, and the small shapes the other lists use. Part of herdr-ichor.
 // MIT License. Copyright 2026 Sebastián Mendoza González.
 
-import { div, svg } from "gpui-kit";
+import { div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-
-// svg() draws a picture's silhouette in the text colour. Three agent marks are
-// pictures on a solid square or carry details drawn in black, so their
-// silhouette would be a blank shape: these are the same marks redrawn in one
-// colour with the details cut out.
-const MONO = {
-  codex: "mods/ichor-side/agents/codex.svg",
-  kiro: "mods/ichor-side/agents/kiro.svg",
-  crush: "mods/ichor-side/agents/crush.svg",
-};
-const GENERIC = "icons/agent.svg";
 
 export const DOT = "mods/ichor-side/dot.svg";
 export const RING = "mods/ichor-side/ring.svg";
 export const WORKTREE = "mods/ichor-side/worktree.svg";
 
-export function glyphPath(program) {
-  return MONO[program?.key] ?? program?.icon ?? null;
+// An agent shows its maker's own logo, exactly as Herdr's program table gives
+// it: a picture in its own colours, or a one-colour mark drawn in the text
+// colour. Agents Herdr doesn't list get theirs from programs.ichor.json.
+const GENERIC = "icons/agent.svg";
+
+export function logo(t, program, size, color) {
+  const path = program?.icon ?? (program?.agent ? GENERIC : null);
+  if (!path) return null;
+  const tint = program?.icon ? program.tint !== false : true;
+  return tint ? svg(path).size(size).flex_none().text_color(color || t.foreground)
+    : image(path).size(size).flex_none();
 }
 
-// A program's mark in one colour. Brand colours and tiles from the program
-// table are left out on purpose: Ichor is monochrome.
-export function glyph(program, size, color) {
-  const path = glyphPath(program);
-  return path ? svg(path).size(size).flex_none().text_color(color) : null;
+// The logo is the status, no dot beside it. Needs you: it beats, swelling fast
+// and contracting inside a fixed slot so nothing around it moves (a native
+// size loop, no timer, and only while blocked). Idle sits back at 45 %.
+// Working and done are the logo at full strength.
+export const BEAT = 1100;
+/** @param {{ slot?: number, size?: number, color?: string }} [o] */
+export function agentIcon(t, program, status, o = {}) {
+  const { slot = 20, size = 14, color = "" } = o;
+  const pic = logo(t, program, size, color);
+  if (!pic) return null;
+  const big = Math.round(size * 1.36);
+  const shown = status === "blocked"
+    ? pic.loop("width", { from: size, to: big, period: BEAT, easing: "ease-in" })
+      .loop("height", { from: size, to: big, period: BEAT, easing: "ease-in" })
+    : pic;
+  return h_flex().size(slot).flex_none().items_center().justify_center()
+    .when(status === "idle", el => el.opacity(0.45))
+    .child(shown);
 }
 
-// The 20 px tile an agent's mark sits on: smoke on the crypt sidebar, crypt
-// when the row itself is smoke (selected), so the tile always reads.
-export function tile(t, program, { size = 20, on = false, color = "" } = {}) {
-  const path = glyphPath(program) ?? (program?.agent ? GENERIC : null);
-  return h_flex().size(size).flex_none().items_center().justify_center().rounded(5)
-    .bg(on ? t.chrome : t.raised)
-    .when(Boolean(path), el => el.child(svg(path).size(Math.round(size * 0.6)).flex_none().text_color(color || t.foreground)));
-}
-
-// The status dot, 6 px. Working breathes (a native opacity loop on a plain
-// SVG, no timer), blocked and done are solid, idle is a ring, anything else
-// keeps the slot empty so the column stays aligned.
-export function dot(t, status, size = 6) {
-  if (status === "working") return svg(DOT).size(size).flex_none().text_color(t.working)
-    .loop("opacity", { from: 0.3, to: 1, period: 2000 });
-  if (status === "blocked") return svg(DOT).size(size).flex_none().text_color(t.blocked);
-  if (status === "done") return svg(DOT).size(size).flex_none().text_color(t.done);
-  if (status === "idle") return svg(RING).size(size).flex_none().text_color(t.idle ?? t.dim);
-  return div().size(size).flex_none();
-}
-
-// The right-edge mark of a row: the dot, and "needs you" before it when the
-// row stands alone (in the Needs you section the heading already says it).
+// The right-edge words of a row: "needs you" in alarm when the row stands
+// alone (in the Needs you section the heading already says it).
 export function mark(t, status, compact = false) {
-  return h_flex().flex_none().gap(6).items_center().justify_end()
-    .when(status === "blocked" && !compact, el => el.child(div().text_size(11).text_color(t.blocked).child("needs you")))
-    .child(dot(t, status));
+  return status === "blocked" && !compact
+    ? div().flex_none().text_size(11).text_color(t.blocked).child("needs you")
+    : div().flex_none();
 }
 
 // A 2 px alarm rule on the left edge of a row that needs the person.
