@@ -8,6 +8,8 @@ import { h_flex } from "gpui-base";
 export const DOT = "mods/ichor-side/dot.svg";
 export const RING = "mods/ichor-side/ring.svg";
 export const WORKTREE = "mods/ichor-side/worktree.svg";
+export const COLUMNS = "mods/ichor-side/columns.svg";
+export const SUN = "mods/ichor-side/sun.svg";
 
 // An agent shows its maker's own logo, exactly as Herdr's program table gives
 // it: a picture in its own colours, or a one-colour mark drawn in the text
@@ -50,9 +52,10 @@ export function mark(t, status, compact = false) {
     : div().flex_none();
 }
 
-// A 2 px alarm rule on the left edge of a row that needs the person.
-export function needsRule(t) {
-  return div().absolute().left(0).top(6).bottom(6).w(2).rounded(1).bg(t.blocked);
+// A 2 px alarm rule on the left edge of a row that needs the person; `inset`
+// moves it out to the sidebar's edge.
+export function needsRule(t, inset = 0) {
+  return div().absolute().left(-inset).top(6).bottom(6).w(2).rounded(1).bg(t.blocked);
 }
 
 // Small caps label: Geist at 11 px in fog. The API has no letter spacing, so

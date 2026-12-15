@@ -1,11 +1,13 @@
 // Adapted from Herdr's mods/sheet-side (Apache-2.0), menus.js, Herdr 0.1.21.
 // Changes: menu rows use 6 px corners and the colour swatches show the Ichor
-// greys (from spaces.js). Items and keys are unchanged.
+// greys (from spaces.js); This computer shows the columns glyph. Items and
+// keys are unchanged.
 
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { closeOverlay, exec, hc, keys, machines, openOverlay, panes, props, run, setShared, shared, spaces, window } from "herdr";
 import { coreMachines, DEFAULT_COLOR, PALETTE, markFill, place } from "./spaces.js";
+import { COLUMNS } from "./ichor.js";
 
 export function formatShortcut(keys, mac) {
   const labels = mac
@@ -55,7 +57,7 @@ export function formatShortcut(keys, mac) {
 }
 
 export function icon(name, size) {
-  return svg(`mods/workspace-chrome/${name}.svg`).size(size).flex_none();
+  return svg(name.endsWith(".svg") ? name : `mods/workspace-chrome/${name}.svg`).size(size).flex_none();
 }
 
 const herdEnabled = () => Boolean(shared("herd.enabled"));
@@ -103,7 +105,7 @@ export class SidebarMenu {
     }
     return [
       ...[...next].map(([name, space]) => ({
-        label: name ?? "This computer", icon: name ? "server" : "monitor", checked: name === active,
+        label: name ?? "This computer", icon: name ? "server" : COLUMNS, checked: name === active,
         action: () => {
           close();
           if (space) run("space.select", { id: space.id });

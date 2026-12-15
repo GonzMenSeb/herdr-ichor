@@ -5,7 +5,9 @@
 // from the theme (bone, fog, mute, ivory and two steps between) and show only
 // in Letter marks, so other layouts keep their choice; Letter marks are the letter in that grey on a smoke square; a worktree space
 // shows the Ichor worktree glyph in fog; a machine's connection dot is grey
-// (fog connected, a mute ring when not); rows use 6 px corners; the space menu
+// (fog connected, a mute ring when not); This computer shows the columns glyph;
+// a worktree row is fog with its branch in mute right after the name, and
+// ahead/behind counts are fog; rows use 6 px corners; the space menu
 // opens this mod. Behaviour (git, ordering, drags, folds, menus) is unchanged.
 //
 // Workspace spaces adapted from Herdr's shipped spaces mod. Worktrees sit under their checkout,
@@ -16,7 +18,7 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
-import { DOT, RING, WORKTREE } from "./ichor.js";
+import { COLUMNS, DOT, RING, WORKTREE } from "./ichor.js";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 // `ps`: panes(), read once by the caller (each read copies every pane).
@@ -458,7 +460,7 @@ export class SpaceList {
       const rebuilt = this.rebuilt(machine) || !!repair;
       const login = machine?.state === "needs_login" ? `hc machine login ${m}` : null;
       const folded = this.folded.has(m);
-      const icon = svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
+      const icon = svg(m ? "mods/workspace-chrome/server.svg" : COLUMNS).size(13).flex_none();
       const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? t.muted : t.dim);
       const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
         .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
@@ -513,9 +515,9 @@ export class SpaceList {
     });
   }
 
-  // Only what's unusual, after the name: "herdr \u00b7 spike \u21912 \u21931". The repo or
-  // branch goes when the name already says it (a worktree is named after its branch),
-  // and master/main go: nearly every space is on one. When the row is full, it
+  // Only what's unusual, after the name: "herdr \u21912 \u21931". A worktree row adds its
+  // branch unless its name already says it; a main row never shows one, as in the
+  // design chart, and master/main never show. When the row is full, it
   // and the name both start from their text's width and give way in proportion.
   gitTail(g, tree, name, t) {
     const raw = g.branch ?? "detached";
@@ -526,20 +528,22 @@ export class SpaceList {
       const text = a.toLowerCase();
       return text === fullName || text === label;
     };
-    const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
+    const branch = !tree || same(raw) || raw === "master" || raw === "main" ? "" : raw;
     const repo = tree || same(g.name) ? "" : g.name;
     const where = [repo, branch].filter(Boolean).join(" \u00b7 ");
     return h_flex()
       .flex_auto()
       .min_w(where ? SIDE_MIN : 0)
       .gap(5)
-      .justify_end()
+      .when(!tree, (el) => el.justify_end())
       .items_center()
       .text_size(11.5)
       .text_color(t.dim)
-      .when(Boolean(where), (el) => el.child(div().min_w(0).max_w(110).truncate().tooltip(where).child(where)))
-      .when(g.ahead > 0, (el) => el.child(div().flex_none().child(`\u2191${g.ahead}`)))
-      .when(g.behind > 0, (el) => el.child(div().flex_none().child(`\u2193${g.behind}`)));
+      .when(Boolean(where), (el) => el.child(div().min_w(0).max_w(110).truncate().tooltip(where)
+        .when(tree, (b) => b.text_size(13)).child(where)))
+      .when(tree, (el) => el.child(div().flex_1()))
+      .when(g.ahead > 0, (el) => el.child(div().flex_none().text_color(t.muted).child(`\u2191${g.ahead}`)))
+      .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.muted).child(`\u2193${g.behind}`)));
   }
 
   row({ w, i, g, tree }, t, fill, fromIndex, sp) {
@@ -549,8 +553,8 @@ export class SpaceList {
     return v_flex()
       .relative()
       .id(`space-${w.id}`)
-      .px(8)
-      .h(tree ? 28 : 30)
+      .px(11)
+      .h(tree ? 26 : 30)
       .flex_none()
       .justify_center()
       .rounded(6)
@@ -591,11 +595,11 @@ export class SpaceList {
         h_flex()
           .gap(9)
           .items_center()
-          .when(Boolean(tree), el => el.pl(22).child(svg(WORKTREE).size(14).flex_none().text_color(t.muted)))
+          .when(Boolean(tree), el => el.pl(13).child(svg(WORKTREE).size(14).flex_none().text_color(t.muted)))
           .when(!tree && letters, el => el.child(letterMark(t, w.name, fill, 18, 10.5)))
           .when(!tree && !letters, el => el.child(h_flex().w(15).flex_none().items_center().justify_center()
             .child(emoji ? div().text_size(13).child(emoji) : div().size(7).rounded(3.5).bg(on ? t.muted : t.dim))))
-          .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? t.accent : t.foreground).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name))
+          .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? t.accent : tree ? t.muted : t.foreground).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name))
           .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1()),
       );
   }
