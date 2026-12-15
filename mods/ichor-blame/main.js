@@ -497,7 +497,7 @@ export default class IchorBlame extends View {
   tokens(p, i) {
     /** @type {Record<string, import("./look.js").Color>} */
     const color = {
-      comment: p.mute, keyword: p.plum, function: p.dusk, string: p.lichen, number: p.copper, boolean: p.copper,
+      comment: p.mute, keyword: p.plum, function: p.dusk, string: p.lichen, number: p.amber, boolean: p.amber,
       constant: p.ivory, type: p.ivory, operator: p.fog, punctuation: p.mute, plain: p.bone,
     };
     const tokens = this.hl ? this.hl.tokens(i) : [{ kind: "plain", text: this.rows[i].text }];

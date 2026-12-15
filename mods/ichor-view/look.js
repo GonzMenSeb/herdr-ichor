@@ -5,7 +5,7 @@
 // Ichor names map onto Herdr tokens as themes/ichor.json sets them:
 // bone = foreground, fog = muted, mute = dim, ivory = accent, seam = border,
 // crypt = chrome, void = background, ash = hover, smoke = selected,
-// and the syntax supports on the ANSI slots (plum 5, dusk 4, lichen 2, copper 3, teal 6).
+// and the syntax supports on the ANSI slots (plum 5, dusk 4, lichen 2, amber 3, teal 6).
 import { theme, settings, fonts } from "herdr";
 
 /** @typedef {`#${string}`} Color */
@@ -17,14 +17,14 @@ export function palette() {
     ...t,
     bone: t.foreground, fog: t.muted, mute: t.dim, ivory: t.accent, seam: t.border,
     crypt: t.chrome, abyss: t.canvas, void: t.background, ash: t.hover, smoke: t.selected, clot: t.selection,
-    plum: t.ansi5, dusk: t.ansi4, lichen: t.ansi2, copper: t.ansi3, teal: t.ansi6, red: t.ansi1,
+    plum: t.ansi5, dusk: t.ansi4, lichen: t.ansi2, amber: t.ansi3, teal: t.ansi6, red: t.ansi1,
   };
 }
 
 /**
  * Ichor nvim syntax mapping, in the editor's semantic names.
- * comment mute, keyword plum, function dusk, string lichen, number/boolean copper,
- * constant/type ivory, operator fog, punctuation mute, variable bone, escape copper.
+ * comment mute, keyword plum, function dusk, string lichen, number/boolean amber,
+ * constant/type ivory, operator fog, punctuation mute, variable bone, escape amber.
  * (Herdr's editor has no italic for comments; `property` is passed for completeness, its
  * built-in grammar names member access `variable`.)
  * @param {Record<string, Color>} p
@@ -33,8 +33,8 @@ export function palette() {
 export function syntaxColors(p) {
   return {
     comment: p.mute, keyword: p.plum, function: p.dusk, string: p.lichen,
-    number: p.copper, boolean: p.copper, constant: p.ivory, type: p.ivory,
-    operator: p.fog, punctuation: p.mute, variable: p.bone, property: p.fog, "string.escape": p.copper,
+    number: p.amber, boolean: p.amber, constant: p.ivory, type: p.ivory,
+    operator: p.fog, punctuation: p.mute, variable: p.bone, property: p.fog, "string.escape": p.amber,
     heading: p.ivory, strong: p.ivory, emphasis: p.bone, code: p.lichen, quote: p.mute, list: p.plum, link: p.dusk,
   };
 }
