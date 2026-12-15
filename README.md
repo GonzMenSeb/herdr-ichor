@@ -1,0 +1,249 @@
+<div align="center">
+
+# Ichor for Herdr
+
+**A blood-red void for [Herdr](https://herdr.dev): a near-black window where red only ever means an agent's state,<br>plus the git views Herdr leaves out: a commit graph, blame, a changes tree and a read-only file viewer.**
+
+[![Herdr layout](https://img.shields.io/badge/herdr-layout-0b0a0c?labelColor=121014&color=d42a35)](https://herdr.dev/gallery/)
+[![Built on Herdr 0.1.21](https://img.shields.io/badge/built%20on-Herdr%200.1.21-0b0a0c?labelColor=121014&color=5c5459)](https://github.com/herdrdev/herdr-app)
+[![License](https://img.shields.io/badge/license-MIT%20%2B%20Apache--2.0-0b0a0c?labelColor=121014&color=5c5459)](#credits-and-licences)
+
+![Ichor: two agents in the api tab, the git graph on the right](preview.png)
+
+</div>
+
+Ichor is a full Herdr layout: a theme, a sidebar, a tab bar, a pane header and four git views, all in one palette. Everything at rest is grey. Red appears only when something is happening: an agent working breathes in arterial red, an agent that needs you turns alarm red with a rule down its row, and deleted lines stay red so a diff still reads at a glance.
+
+<table>
+<tr>
+<td width="33%" valign="top"><b>Monochrome agents</b><br>Every agent Herdr knows gets one mark in one colour. You tell them apart by shape; the colour is saved for their state.</td>
+<td width="33%" valign="top"><b>Git, inside the window</b><br>Commit graph, blame, a tree of what changed, and a read-only viewer with Neovim-style Ichor colours. They open on the files your agents just touched.</td>
+<td width="33%" valign="top"><b>Light until you look</b><br>A view starts the first time you open it. Until then it runs nothing, reads nothing and draws nothing.</td>
+</tr>
+</table>
+
+---
+
+## Agents
+
+Herdr ships coloured brand tiles for each coding agent. Ichor redraws all of them as one-colour marks on a 20 px smoke tile, so the sidebar stays quiet and the only colour left is the status dot.
+
+![Every agent Herdr knows, in Ichor](previews/agents.png)
+
+| State | How it looks |
+|---|---|
+| **Working** | A 6 px arterial dot `#d42a35` that breathes (opacity 0.3 to 1 over 2 s, a native loop, no timer) |
+| **Needs you** | Alarm dot `#ff4545`, the words "needs you", and a 2 px alarm rule down the left of the row. The section heading turns alarm too |
+| **Done** | A solid ivory dot `#f2ebe9`, until you look |
+| **Idle** | A 6 px mute ring `#5c5459` |
+
+The same dot sits on the tab, in the pane header and in the hidden-tabs menu, so a state reads the same wherever you meet it.
+
+<table>
+<tr>
+<td width="38%" valign="top"><img src="previews/sidebar-agents.png" alt="The sidebar with 19 agents grouped by state"></td>
+<td valign="top">
+
+**The sidebar** keeps Herdr's own grouping (Needs you, Done, Working, Idle) and its sorting, pins and helpers. What changed is the look:
+
+- Agent rows: tile, then the space in bone, the task in fog, the time since the state changed in mute, then the dot.
+- Spaces get grey marks instead of colours. A linked git worktree shows a branch glyph and its branch.
+- The clock starts at the time the agent reported its state, so a fresh window shows "6m", not "<1m" for everything.
+- Supported marks: Claude Code, Codex, Pi, OpenCode, Antigravity, Gemini, Cursor, Copilot, Amp, goose, Kiro, Kimi, Grok, Crush, Qoder, Hermes, oh-my-pi, PiG, DeepSeek Harness, and a generic mark for any other agent. Codex, Kiro and Crush are redrawn by hand, because their pictures have details that would vanish as a single-colour silhouette.
+
+</td>
+</tr>
+</table>
+
+---
+
+## Reviewing what an agent changed
+
+The right panel gets two new views next to Herdr's Files and Changes: **Tree** and **Graph**. Click a changed file and it opens read-only beside your terminal; open its blame from the same row.
+
+![Claude on the left, blame of handlers.go in the middle, the changes tree on the right](previews/review.png)
+
+### Changes tree
+
+<table>
+<tr>
+<td width="42%" valign="top"><img src="previews/changes-tree.png" alt="Changes tree"></td>
+<td valign="top">
+
+The files that changed in the focused pane's repo, as a folder tree instead of a flat list.
+
+- **Scope:** Working, Staged, Both, or Branch (everything since the branch left `origin/main`).
+- **Each file:** its status letter (M, A, D, R, ?), a staged dot (filled, ring, or half), `+added −deleted`, and a 40 px bar on a log scale so one huge file doesn't flatten the rest.
+- **Folders** add up their files; single-child chains collapse (`src/api/handlers`).
+- **Deletions stay red** (`#d23f48`): the file name is struck through, the count and the bar are red.
+- **Renames** show `← old name`.
+- Click opens the file in the viewer. Alt-click, right-click or `b` opens its blame.
+
+</td>
+</tr>
+</table>
+
+### Blame
+
+![Blame of handlers.go, grouped by commit](previews/blame.png)
+
+`git blame --incremental` streamed into a virtual list, so a 20,000-line file opens without a pause.
+
+- **Group** shows who and when once per run of lines, with a thin rule through the run; **Every line** repeats it.
+- A 3 px age bar on the left goes from seam to ivory, newest brightest. Uncommitted lines are dusk blue and labelled "You · uncommitted".
+- Click a line: its commit is highlighted through the file and a strip opens with the summary, hash, author, date and how many lines it owns here. **Show commit** opens `git show` in a terminal below; **File at commit** opens the file as it was.
+- `n` / `p` jump between runs. Under 560 px wide the hash hides and the buttons go icon-only.
+
+The parser is a port of [vscode-gitblame](https://github.com/Sertion/vscode-gitblame) (MIT), credited below.
+
+### Commit graph
+
+<table>
+<tr>
+<td width="42%" valign="top"><img src="previews/graph.png" alt="Commit graph"></td>
+<td valign="top">
+
+The history of the focused pane's repo, drawn with native paths: lanes, rounded merge curves, and up to two ref pills per commit.
+
+- **Branch** or **All** branches. Topological order, so each line of work stays together and few lanes open at once in a 368 px panel.
+- `HEAD`'s line is always the first lane and bone; other lanes are muted dusk, plum, lichen, amber and teal. **No red in the graph**: red is for agents.
+- Tags are copper. A remote that matches its local branch rides on the local pill as "origin".
+- A branch checked out in another **worktree** gets the worktree glyph in its pill.
+- Click a commit for its message, author, date and changed files; click a file to open it at that commit.
+- `↑2 ↓1` against the upstream in the header.
+
+</td>
+</tr>
+</table>
+
+### File viewer
+
+![currency.go in the read-only viewer](previews/view.png)
+
+Herdr's own editor, locked read-only, coloured with the same mapping as the Ichor Neovim colourscheme: keywords plum, functions dusk, strings lichen, numbers amber, comments dim. The header carries the language, the line count, and buttons for Blame, Wrap and Copy path. It follows the file live while it changes, opens any commit's version with `rev`, and asks before opening anything over 2 MB.
+
+---
+
+## Design
+
+![The Ichor palette](previews/palette.png)
+
+Three rules hold everywhere:
+
+1. **Values are neutral, states are red.** Greys carry everything at rest. Reds are reserved for working (arterial), needs you (alarm), the cursor and selection (clot). Supports (plum, copper, lichen, dusk, amber, teal) colour *values*: syntax, graph lanes, additions.
+2. **Deletions keep their red.** A removed line, a deleted file and a `−6` are `#d23f48` in every view, so a diff never has to be read twice.
+3. **Focus is ivory, never red.** The focused pane gets a 1 px ivory outline, the selected row a 2 px ivory marker. Red never means "here".
+
+| Part | Choice |
+|---|---|
+| Window chrome | crypt `#121014`, no title bar |
+| Sheet (terminals, panels) | void `#0b0a0c`, 8 px corners, panes split by a 1 px seam `#2e292f` |
+| Active tab | void with a seam hairline that curves into the sheet through its feet |
+| UI type | Geist |
+| Code and terminal | MonaspiceNe Nerd Font (Monaspace Neon); Herdr falls back to JetBrains Mono if it isn't installed |
+| Terminal padding | 8 px top and bottom, 14 px sides, so the first column lines up with the pane header |
+| Icons | 16 px grid, 1.5 px strokes, drawn for this layout where Herdr had none |
+
+---
+
+## Install
+
+You need [Herdr](https://herdr.dev) 0.1.21 or newer and `git` on your `PATH`.
+
+**Ask your Herdr agent.** In Herdr, tell your agent:
+
+> Add the Ichor layout from github.com/GonzMenSeb/herdr-ichor
+
+It reads [RECIPE.md](RECIPE.md) and the files, copies the layout, the theme and the mods into your Herdr home, checks each mod and switches to it. Your own layout stays as it was; `ctrl-shift-l` switches back.
+
+**Or copy the files yourself:**
+
+```sh
+git clone https://github.com/GonzMenSeb/herdr-ichor
+cd herdr-ichor
+cp layouts/ichor.json layouts/ichor.svg ~/.config/herdr-app/layouts/
+cp themes/ichor.json ~/.config/herdr-app/themes/
+cp -r mods/ichor-* ~/.config/herdr-app/mods/
+for m in mods/ichor-*; do herdr-app check ~/.config/herdr-app/$m; done
+```
+
+Then pick **Ichor** in the layout menu. If you already have mods or a layout with these names, rename the new ones first; nothing here overwrites Herdr's own files.
+
+**Fonts (optional).** Install [Geist](https://vercel.com/font) and [MonaspiceNe Nerd Font](https://www.nerdfonts.com/font-downloads) for the look in the pictures. Both are free.
+
+### What the mods run
+
+Herdr asks that a shared mod say what it runs. Ichor's mods run **`git` only**, in the folder of the focused pane (or on that pane's machine for remote spaces), and read files in that repo. Nothing reaches the network: the graph shows the remote refs you already have and never fetches.
+
+| Mod | Runs |
+|---|---|
+| `ichor-graph` | `git log`, `rev-parse`, `for-each-ref`, `worktree list`, `show`, `diff-tree` |
+| `ichor-blame` | `git blame --incremental`, `rev-list --count`, `cat-file`; **Show commit** opens a terminal running `git show` |
+| `ichor-difftree` | `git status`, `diff --numstat`, `for-each-ref`, `merge-base`, and `git grep -c` to count the lines of new files |
+| `ichor-view` | reads the file; `git cat-file` when you open a commit's version |
+| `ichor-pane` | `git rev-parse` once per folder, to spot linked worktrees |
+| `ichor-side`, `ichor-tabs` | nothing beyond Herdr's own sidebar and tabs |
+
+Every git call uses `--no-optional-locks` and `core.fsmonitor=false`, so it never fights your own git commands. Local repos are watched for changes; remote ones are polled every 5 s, only while the window is visible.
+
+---
+
+## Keys
+
+The git views take the keyboard once you click into them or move to them with `pane.go`.
+
+| Key | Graph | Blame | Changes tree |
+|---|---|---|---|
+| `j` `k` / arrows | move | move | move |
+| `g` `G` | top, bottom | top, bottom | top, bottom |
+| `enter` / `space` | open the commit | open the file at this line | open the file |
+| `escape` | close the commit | clear the selection | |
+| `y` | copy the full hash | | |
+| `r` | reload | | reload |
+| `h` `l` | `h` back to the terminal | | fold, unfold |
+| `n` `p` | | next, previous run | |
+| `s` | | show the commit | |
+| `b` | | | blame the file |
+
+From the palette: **Git graph** and **Changes tree** open as tabs. Any mod can open the viewer or blame on a file:
+
+```js
+run("pane.split", { direction: "right", mod: "ichor-blame",   // or "ichor-view"
+  props: { file: "/abs/path/to/file.go", rev: null, line: 42 } });
+```
+
+---
+
+## What's in the repo
+
+```
+layouts/ichor.json        the layout (adapted from Herdr's main)
+layouts/ichor.svg         its picture in Herdr's layout menu
+themes/ichor.json         the Ichor theme: UI tokens and the 16 terminal colours
+mods/ichor-side/          sidebar: spaces, agents, top and footer
+mods/ichor-tabs/          tab bar with the Files, Changes, Tree and Graph buttons
+mods/ichor-pane/          pane header with the worktree glyph
+mods/ichor-graph/         commit graph
+mods/ichor-blame/         blame, with the vscode-gitblame port in vendor/
+mods/ichor-view/          read-only file viewer
+mods/ichor-difftree/      changes tree
+RECIPE.md                 the brief to rebuild it from scratch, in Herdr's gallery format
+previews/                 the pictures in this README
+```
+
+### About the pictures
+
+They were made without a running Herdr. Each mod's real code was run against a mock of Herdr's API, with real `git` on a fixture repository, and its output drawn in a headless browser with the layout's sizes. The terminal text inside the panes is hand-written, since no mod draws it. They match the code, but a real window will differ in small ways: font hinting, native animations, and the parts Herdr itself draws. A real `herdr-app shot` will replace them.
+
+---
+
+## Credits and licences
+
+- **Herdr** ([herdrdev/herdr-app](https://github.com/herdrdev/herdr-app), Apache-2.0). `ichor-side`, `ichor-tabs` and `ichor-pane` are adapted from Herdr's `sheet-side`, `sheet-tabs` and `sheet-pane`, and `layouts/ichor.json` from its `main` layout, all at 0.1.21. Each changed file says what changed at its top.
+- **vscode-gitblame** by Wade Anderson, maintained by [Sertion](https://github.com/Sertion/vscode-gitblame) (MIT). The blame parser and the age and date helpers in `mods/ichor-blame/vendor/gitblame/` are ported from v14.0.0.
+- **Agent marks** come through Herdr: [LobeHub icons](https://github.com/lobehub/lobe-icons) (MIT) and the agents' own marks, which are their owners' trademarks. Glyphs are [Lucide](https://lucide.dev) (ISC, with MIT Feather-derived icons).
+- Ichor's own work is **MIT**, © 2026 Sebastián Mendoza González. Files adapted from Herdr stay under **Apache-2.0**.
+
+See [LICENSE](LICENSE), [LICENSE-APACHE](LICENSE-APACHE), [NOTICE](NOTICE) and [licenses/](licenses/) for the full texts.
+
+<div align="center"><sub>Ichor is a community layout. It is not made or reviewed by the Herdr team.</sub></div>

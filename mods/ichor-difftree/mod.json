@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "Changes tree",
+  "focusable": true,
+  "palette": [
+    { "title": "Changes tree", "command": "tab.new", "args": { "mod": "ichor-difftree", "props": {} }, "words": "diff git changed files" }
+  ]
+}

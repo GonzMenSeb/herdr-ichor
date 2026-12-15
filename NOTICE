@@ -1,0 +1,55 @@
+Ichor for Herdr
+Copyright 2026 Sebastián Mendoza González
+
+Ichor's own work is licensed under the MIT License (see LICENSE).
+This project includes material from the projects below.
+
+
+Herdr (https://github.com/herdrdev/herdr-app)
+Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE).
+
+  - mods/ichor-side is adapted from Herdr's mods/sheet-side (0.1.21).
+    sidebar.js is unchanged.
+  - mods/ichor-tabs is adapted from Herdr's mods/sheet-tabs (0.1.21),
+    including foot-left.svg and foot-right.svg. sidebar.js is unchanged.
+  - mods/ichor-pane is adapted from Herdr's mods/sheet-pane (0.1.21).
+  - layouts/ichor.json is adapted from Herdr's layouts/main.json (0.1.21).
+
+  The changes are described at the top of each changed file and in RECIPE.md.
+  These files remain under the Apache License, Version 2.0.
+
+  At run time the mods also use the icons in the person's own Herdr home
+  (icons/*.svg). Herdr's icons/LICENSES.md lists their licences: Lucide (ISC,
+  with MIT-licensed Feather-derived icons), Simple Icons (CC0 1.0) and
+  LobeHub icons (MIT).
+
+
+vscode-gitblame (https://github.com/Sertion/vscode-gitblame)
+
+  The files in mods/ichor-blame/vendor/gitblame/ are ported from
+  vscode-gitblame v14.0.0 (commit a787912) to plain JavaScript. Each file
+  lists its changes at the top. Full licence: licenses/LICENSE-vscode-gitblame.txt
+  and mods/ichor-blame/vendor/gitblame/LICENSE.
+
+  The MIT License (MIT)
+  Copyright (c) 2015 Wade Anderson
+
+
+LobeHub icons (https://github.com/lobehub/lobe-icons) and the agents' own marks
+
+  mods/ichor-side/agents/codex.svg, kiro.svg and crush.svg are one-colour
+  redraws of the Codex, Kiro and Crush marks that Herdr ships, which come from
+  LobeHub icons and the agents' own marks. Full licence:
+  licenses/LICENSE-LobeHub.txt.
+
+  MIT License
+  Copyright (c) 2023 LobeHub
+
+  The agents' names and marks are their owners' trademarks. No trademark
+  rights are granted by these licences.
+
+
+Lucide (https://github.com/lucide-icons/lucide)
+
+  mods/ichor-blame/icons/close.svg is Herdr's mods/pane/close.svg, a Lucide
+  icon, copied unchanged. Full licence: licenses/LICENSE-Lucide.txt.

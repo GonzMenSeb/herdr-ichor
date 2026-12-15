@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "Graph",
+  "focusable": true,
+  "palette": [
+    { "title": "Git graph", "command": "tab.new", "args": { "mod": "ichor-graph", "props": {} }, "words": "commits log history branches" }
+  ]
+}
