@@ -1,6 +1,6 @@
 # Ichor
 
-Herdr's default window in a near-black palette where red only means an agent's state, with four git views added to the right panel. The chrome is crypt `#121014`, terminals and panels are void `#0b0a0c` cards on an abyss `#060506` canvas, and everything at rest is grey. Agents show their makers' own logos with no status dot; an agent that needs you makes its logo beat like a heart and sits in a faint alarm card. Deletions stay red. The panel stack gains a changes tree and a commit graph, and both open files in a read-only viewer or a blame pane.
+Herdr's window in near-black, for running many agents at once. Everything at rest is grey, so red stands out: an agent that needs you, the focused pane, a deletion. Each machine is a sidebar card, and each space row ends with its agents' logos; when one needs you, its logo beats like a heart and the row turns faintly red. A map shows every machine, space and agent at once. The right panel adds a changes tree, commit graph, blame and a viewer.
 
 ![Ichor](preview.png)
 
