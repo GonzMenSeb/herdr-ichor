@@ -453,8 +453,8 @@ export default class DiffTree extends View {
   }
 
   counts(add, del, t, dim) {
-    /** @type {import("gpui-kit").Color} */ const a = dim ? `${t.ansi2}b3` : t.ansi2;
-    /** @type {import("gpui-kit").Color} */ const d = dim ? `${t.ansi1}b3` : t.ansi1;
+    /** @type {import("gpui-kit").Color} */ const a = dim ? `${t.ansi2.slice(0, 7)}b3` : t.ansi2;
+    /** @type {import("gpui-kit").Color} */ const d = dim ? `${t.ansi1.slice(0, 7)}b3` : t.ansi1;
     return h_flex().w(COUNTS).flex_none().justify_end().gap(6).font_family(this.mono).text_size(11)
       .when(add > 0, (el) => el.child(div().text_color(a).child(`+${shortCount(add)}`)))
       .when(del > 0, (el) => el.child(div().text_color(d).child(`−${shortCount(del)}`)));
