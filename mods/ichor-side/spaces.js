@@ -1,9 +1,9 @@
 // Adapted from Herdr's mods/sheet-side (Apache-2.0), spaces.js, Herdr 0.1.21.
 // Changes, as in the Ichor design chart: each machine's spaces sit in a card
 // (a 9 px rounded panel a shade above the sidebar) whose header shows the
-// machine's glyph, then on SSH machines a connection dot (lichen when
-// connected, a mute ring when not; This computer has none), name, SSH pill,
-// space count and fold chevron, over a hairline. A space
+// machine's glyph (on SSH machines with a connection dot on its lower
+// corner, lichen when connected, a mute ring when not; This computer has
+// none), name, SSH pill, space count and fold chevron, over a hairline. A space
 // is marked by an 18 px letter tile in one of six deep hues (oxblood, ink,
 // moss, wine, umber, teal), the colour choice in shared "space.colors"; names
 // are bone, ivory when selected, where the tile gets a faint ivory ring. A
@@ -493,10 +493,11 @@ export class SpaceList {
         .when(machine?.keeps_running_after_logout === false, el => el.child(div().id(`machine-logout-${m}`)
           .flex_none().text_color(t.blocked).tooltip("Agents stop when you disconnect. Click for the fix.")
           .on_click((_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "machine-add", kind: "dialog", width: 620, modal: true, props: { tab: "ssh" } }); }).child("⚠")))
-        .when(!collapsed, el => el.child(svg(m ? "mods/workspace-chrome/server.svg" : COLUMNS).size(15).flex_none().text_color(t.muted)))
-        .when(!collapsed && Boolean(m), el => el.child(h_flex().size(12).flex_none().items_center().justify_center().rounded_full()
-          .when(connected, d => d.bg(alpha(c.online, 0.12)).child(div().size(6).rounded_full().bg(c.online)))
-          .when(!connected, d => d.child(div().size(6).rounded_full().border_1().border_color(t.dim)))))
+        .when(!collapsed, el => el.child(div().relative().flex_none()
+          .child(svg(m ? "mods/workspace-chrome/server.svg" : COLUMNS).size(15).flex_none().text_color(t.muted))
+          .when(Boolean(m), el => el.child(div().absolute().right(-3).bottom(-2).size(7).rounded_full().border_1()
+            .when(connected, d => d.border_color(c.card).bg(c.online))
+            .when(!connected, d => d.border_color(t.dim).bg(c.card))))))
         .when(collapsed, el => el.child(div().relative().flex_none().child(icon).when(Boolean(m), el => el.child(badge))))
         .when(!collapsed, el => el.child(div().min_w(0).truncate().child(m ?? "This computer"))
           .when(Boolean(machine?.target || machine?.shadows_network), el => el.child(div().flex_none().px(4).rounded(4).border_1().border_color(t.border)
