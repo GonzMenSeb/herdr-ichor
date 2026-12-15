@@ -1,8 +1,9 @@
 // Adapted from Herdr's mods/sheet-side (Apache-2.0), spaces.js, Herdr 0.1.21.
-// Changes: space marks are six Ichor greys taken from the theme (bone, fog,
-// mute, ivory and two steps between) instead of six hues, under the same
-// colour names in shared "space.colors", so other layouts keep their choice;
-// Letter marks are the letter in that grey on a smoke square; a worktree space
+// Changes: a space's mark is a 7 px round dot in mute (fog on the selected
+// space), as in the Ichor design chart; names are bone, ivory when selected.
+// The six colour choices in shared "space.colors" become six Ichor greys taken
+// from the theme (bone, fog, mute, ivory and two steps between) and show only
+// in Letter marks, so other layouts keep their choice; Letter marks are the letter in that grey on a smoke square; a worktree space
 // shows the Ichor worktree glyph in fog; a machine's connection dot is grey
 // (fog connected, a mute ring when not); rows use 6 px corners; the space menu
 // opens this mod. Behaviour (git, ordering, drags, folds, menus) is unchanged.
@@ -593,8 +594,8 @@ export class SpaceList {
           .when(Boolean(tree), el => el.pl(22).child(svg(WORKTREE).size(14).flex_none().text_color(t.muted)))
           .when(!tree && letters, el => el.child(letterMark(t, w.name, fill, 18, 10.5)))
           .when(!tree && !letters, el => el.child(h_flex().w(15).flex_none().items_center().justify_center()
-            .child(emoji ? div().text_size(13).child(emoji) : div().size(9).rounded(3).bg(fill))))
-          .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? t.foreground : t.muted).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name))
+            .child(emoji ? div().text_size(13).child(emoji) : div().size(7).rounded(3.5).bg(on ? t.muted : t.dim))))
+          .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? t.accent : t.foreground).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name))
           .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1()),
       );
   }
@@ -617,7 +618,7 @@ export class SpaceList {
       // The same mark as the open list (the color dot a size up), so a folded space is still recognised.
       .child(lettersOn() ? letterMark(t, w.name, fill, 18, 10.5)
         : emoji ? div().text_size(14).child(emoji)
-        : div().size(12).rounded(4).bg(fill).opacity(w.active ? 1 : 0.75))
+        : div().size(9).rounded(4.5).bg(w.active ? t.muted : t.dim))
       .child(div().absolute().right(2).text_size(10).text_color(tone(t, w.status)).child(glyph(w.status))));
   }
 
