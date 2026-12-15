@@ -1,7 +1,7 @@
 // Adapted from Herdr's mods/sheet-pane (Apache-2.0), main.js, Herdr 0.1.21.
 // Changes: the program's own logo carries the status, with no dot: it beats
 // (native size loop) while the agent needs you, next to "needs you" in alarm,
-// has a 2 px arterial bar under it while working, and sits back at 42 % while idle; the spinner and pill are gone; when the pane's folder is a linked git worktree, the
+// stays still while working or done, and sits back at 45 % while idle; the spinner and pill are gone; when the pane's folder is a linked git worktree, the
 // branch gets the Ichor worktree glyph. That check runs `git rev-parse` once
 // per folder (on the space's machine) and never during `herdr-app check`.
 

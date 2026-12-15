@@ -6,7 +6,7 @@
 // - Each tab shows its lead program's own logo (the agent in the tab's most
 //   urgent state) and no status dot: the logo
 //   beats (native size loop) while an agent there needs you, and sits back
-//   at 42 % while idle; a 2 px arterial bar sits under it while working.
+//   at 45 % while idle; working and done are the logo still, at full strength.
 // - Panel buttons: Files and Changes as in Herdr, plus Tree (ichor-difftree)
 //   and Graph (ichor-graph). Files and Changes follow the welcome's choice in
 //   shared "workspace.panels"; panels this layout adds to its stack are

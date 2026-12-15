@@ -24,10 +24,8 @@ Left to right:
 ## How it behaves
 
 - **Blocked**: the logo beats: a native `loop` on its width and height from size to 136 %, period 1100 ms, ease-in (rests small, swells fast), inside a fixed slot so nothing moves (sidebar, tab, pane header, hidden-tabs menu). Plus "needs you" 11 px alarm and, in the sidebar, the alarm rule; the row moves to Needs you.
-- **Working**: the logo at full strength, still, with an 8 x 2 px arterial bar (radius 1) centred under it, its bottom 4 px below the logo's box.
-- **Done**: the logo at full strength, still, no bar.
-- **Idle**: the logo at 42 % opacity.
-- **Idle**: a 6 px mute ring in the sidebar; nothing on tabs.
+- **Working** and **Done**: the logo at full strength, still. No bar, dot or tint; Done rows sit under Done until you look.
+- **Idle**: the logo at 45 % opacity, on rows, tabs and pane headers alike.
 - The sidebar's time column starts from the agent's reported `since` the first time it sees an agent, then from each change of state.
 - Tab bar buttons toggle the panel stack child; Files and Changes follow the shared `workspace.panels`, Tree and Graph show whenever the layout has them.
 - Changes tree: click a folder to fold it (remembered per repo); click a file to split the viewer right; right-click, Alt-click, the hover blame button or `b` split the blame right. Scope is remembered. Keys j/k, g/G, h/l, Enter/o/space, b, r, Escape.

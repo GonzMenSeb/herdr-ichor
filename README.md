@@ -33,9 +33,9 @@ Each agent shows the logo Herdr already knows it by, at 14 to 16 px: a picture i
 | State | How it looks |
 |---|---|
 | **Needs you** | The logo **beats**: it swells to 136 % and contracts again, once every 1.1 s, with a fast swell and a slow settle. It grows inside a fixed slot, so nothing around it moves. The row also gets "needs you" in alarm `#ff4545` and a 2 px alarm rule down its left edge, and moves under the Needs you heading |
-| **Working** | The logo at full strength, still, with a short 8 × 2 px arterial `#d42a35` bar under it. The time since it started sits on the right |
-| **Done** | The logo at full strength, still, with no bar, under Done until you look |
-| **Idle** | The logo dimmed to 42 % |
+| **Working** | The logo at full strength, still. The time since it started sits on the right |
+| **Done** | The logo at full strength, still, under Done until you look |
+| **Idle** | The logo dimmed to 45 % |
 
 The beat is a native size loop on the logo alone (no timer, nothing else redraws its frame), and it only runs while that agent waits for you. The same logo and the same beat appear on the tab, in the pane header and in the hidden-tabs menu.
 
