@@ -9,9 +9,10 @@ Herdr (https://github.com/herdrdev/herdr-app)
 Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE).
 
   - mods/ichor-side is adapted from Herdr's mods/sheet-side (0.1.21).
-    sidebar.js is unchanged.
-  - mods/ichor-tabs is adapted from Herdr's mods/sheet-tabs (0.1.21),
-    including foot-left.svg and foot-right.svg. sidebar.js is unchanged.
+    sidebar.js changes only the default width (255) and skips the sheet
+    margin when the layout has none.
+  - mods/ichor-tabs is adapted from Herdr's mods/sheet-tabs (0.1.21).
+    Its sidebar.js is the same as ichor-side's.
   - mods/ichor-pane is adapted from Herdr's mods/sheet-pane (0.1.21).
   - layouts/ichor.json is adapted from Herdr's layouts/main.json (0.1.21).
 

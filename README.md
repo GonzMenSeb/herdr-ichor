@@ -79,7 +79,7 @@ The files that changed in the focused pane's repo, as a folder tree instead of a
 - **Scope:** Working, Staged, Both, or Branch (everything since the branch left `origin/main`).
 - **Each file:** its status letter (M, A, D, R, ?), a staged dot (filled, ring, or half), `+added −deleted`, and a 40 px bar on a log scale so one huge file doesn't flatten the rest.
 - **Folders** add up their files; single-child chains collapse (`src/api/handlers`).
-- **Deletions stay red** (`#d23f48`): the file name is struck through, the count and the bar are red.
+- **Deletions stay red** (`#d23f48`): the status letter, the count and the bar are red, and the file name is struck through.
 - **Renames** show `← old name`.
 - Click opens the file in the viewer. Alt-click, right-click or `b` opens its blame.
 
@@ -141,10 +141,11 @@ Three rules hold everywhere:
 | Part | Choice |
 |---|---|
 | Window chrome | crypt `#121014`, no title bar |
-| Sheet (terminals, panels) | void `#0b0a0c`, 8 px corners, panes split by a 1 px seam `#2e292f` |
-| Active tab | void with a seam hairline that curves into the sheet through its feet |
+| Panes and panel | void `#0b0a0c` cards with 8 px corners and a 1 px seam `#2e292f` border, 6 px apart on abyss `#060506` |
+| Active tab | a 30 px void box with a 1 px seam border and 8 px corners, floating in the tab bar |
+| Window buttons | three hollow fog circles (Windows keeps its square buttons) |
 | UI type | Geist |
-| Code and terminal | MonaspiceNe Nerd Font (Monaspace Neon) 13 px, regular, line height 1.15. It ships inside the layout, so nothing needs installing |
+| Code and terminal | MonaspiceNe Nerd Font (Monaspace Neon) 12 px, regular, line height 1.15. It ships inside the layout, so nothing needs installing |
 | Terminal padding | 8 px top and bottom, 14 px sides, so the first column lines up with the pane header |
 | Icons | 16 px grid, 1.5 px strokes, drawn for this layout where Herdr had none |
 
