@@ -33,9 +33,14 @@ export function agentIcon(t, program, status, o = {}) {
     ? pic.loop("width", { from: size, to: big, period: BEAT, easing: "ease-in" })
       .loop("height", { from: size, to: big, period: BEAT, easing: "ease-in" })
     : pic;
-  return h_flex().size(slot).flex_none().items_center().justify_center()
-    .when(status === "idle", el => el.opacity(0.45))
-    .child(shown);
+  // Working: an 8 x 2 px live bar centred under the logo, its bottom 4 px below the logo's box.
+  const bar = status === "working"
+    ? div().absolute().w(8).h(2).rounded(1).bg(t.working).left((slot - 8) / 2).bottom((slot - size) / 2 - 4)
+    : null;
+  return h_flex().size(slot).flex_none().relative().items_center().justify_center()
+    .when(status === "idle", el => el.opacity(0.42))
+    .child(shown)
+    .when(Boolean(bar), el => el.child(bar));
 }
 
 export const spacer = () => div().w(6).flex_none();

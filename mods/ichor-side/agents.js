@@ -1,7 +1,8 @@
 // Adapted from Herdr's mods/sheet-side (Apache-2.0), agents.js, Herdr 0.1.21.
 // Changes: each agent shows its own logo with no status dot or spinner: the
-// logo beats (native size loop) while the agent needs you and sits back at
-// 45 % while idle; "needs you" in alarm replaces the pill; the name stays
+// logo beats (native size loop) while the agent needs you, has a 2 px arterial
+// bar under it while working, and sits back at
+// 42 % while idle; "needs you" in alarm replaces the pill; the name stays
 // bone and the task is fog; a row that needs the person gets a
 // 2 px alarm rule on its left edge; section headings are small caps in fog
 // (Needs you in alarm). Clicks, drags, folds, pins and helpers are unchanged.
