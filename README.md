@@ -167,8 +167,6 @@ It reads [RECIPE.md](RECIPE.md) and the files, copies the layout, the theme and 
 git clone https://github.com/GonzMenSeb/herdr-ichor
 cd herdr-ichor
 cp layouts/ichor.json layouts/ichor.svg ~/.config/herdr-app/layouts/
-# Optional: the translucent variant
-cp layouts/ichor-glass.json layouts/ichor-glass.svg ~/.config/herdr-app/layouts/
 cp themes/ichor.json ~/.config/herdr-app/themes/
 cp -r mods/ichor-* ~/.config/herdr-app/mods/
 # Optional: names and logos for Qwen Code, Cline, Devin, Kilo Code, Aider, Droid.
@@ -180,20 +178,6 @@ for m in mods/ichor-*; do herdr-app check ~/.config/herdr-app/$m; done
 Then pick **Ichor** in the layout menu. If you already have mods or a layout with these names, rename the new ones first; nothing here overwrites Herdr's own files.
 
 **Nothing else to install.** The layout brings its whole look: the full palette in its own `colors` (so it looks right even if only `layouts/` and `mods/` are copied, as Herdr's gallery install does), the icons, and the terminal and code font in `mods/ichor-side/fonts/`, which Herdr loads by itself. Geist, the UI font, ships with Herdr. Restart Herdr once after copying, so it picks up the new font.
-
-### Ichor Glass
-
-`layouts/ichor-glass.json` is the same layout made translucent. Pick **Ichor Glass** in the layout menu to try it; **Ichor** stays as it is.
-
-| Part | Glass |
-|---|---|
-| Window | blurs what is behind it (`window_blur`) |
-| Sidebar and tab bar | crypt at 36 % |
-| Sheet and terminals | void at 60 %; the terminal draws no background of its own |
-| Lines, hover, selection | ivory at 9 %, 5 % and 8 % |
-| Corners | 8 px radius with a 1 px ivory hairline, since Herdr turns off corner cuts on a translucent window |
-
-The blur comes from your desktop, not from Herdr. It works on macOS, Windows and Wayland compositors that blur windows (KDE Plasma, Hyprland with blur on). Elsewhere the window is see-through without blur, which makes text harder to read; use **Ichor** there. On a near-black wallpaper the glass shows as a faint lift; it is clearest over a lighter or colourful one.
 
 ### What the mods run
 
@@ -245,7 +229,6 @@ run("pane.split", { direction: "right", mod: "ichor-blame",   // or "ichor-view"
 ```
 layouts/ichor.json        the layout (adapted from Herdr's main)
 layouts/ichor.svg         its picture in Herdr's layout menu
-layouts/ichor-glass.*     the translucent variant and its picture
 themes/ichor.json         the same palette as a theme file, for Settings and other layouts
 mods/ichor-side/          sidebar: spaces, agents, top and footer; icons/ holds the four added logos, fonts/ the code font
 mods/ichor-tabs/          tab bar with the Files, Changes, Tree and Graph buttons
