@@ -17,12 +17,26 @@ export const MAP = "mods/ichor-side/map.svg";
 // colour. Agents Herdr doesn't list get theirs from programs.ichor.json.
 const GENERIC = "icons/agent.svg";
 
+// Agent logos fill their boxes very differently: Claude's is a wide, short
+// mark, Cursor's a solid cube that fills the box. Each logo is scaled so its
+// drawn part covers about the same area as Claude's at the same size. The
+// factors come from measuring each logo's ink box (Herdr 0.1.21's icons and
+// Ichor's own); a logo not listed is drawn at the size asked for.
+const INK = { "amp": 0.8, "antigravity": 0.83, "cline": 0.82, "codex": 0.8, "command-code": 0.8, "copilot": 0.9, "crush": 0.86, "cursor": 0.85, "devin": 0.87, "dsh-tui": 0.93, "gemini": 0.82, "goose": 0.8, "grok": 0.82, "hermes": 0.82, "kilo": 0.8, "kimi": 0.94, "kiro": 0.8, "ollama": 0.92, "omp": 1.15, "opencode": 1.07, "pi": 1.15, "pig": 0.86, "qoder": 0.81, "qwen": 0.81 };
+/** @param {any} program @param {number} size */
+export function logoSize(program, size) {
+  const path = program?.icon ?? (program?.agent ? GENERIC : "");
+  const name = String(path).split("/").pop().replace(/\.svg$/, "");
+  return Math.round(size * (INK[name] ?? 1));
+}
+
 export function logo(t, program, size, color) {
   const path = program?.icon ?? (program?.agent ? GENERIC : null);
   if (!path) return null;
   const tint = program?.icon ? program.tint !== false : true;
-  return tint ? svg(path).size(size).flex_none().text_color(color || t.foreground)
-    : image(path).size(size).flex_none();
+  const s = logoSize(program, size);
+  return tint ? svg(path).size(s).flex_none().text_color(color || t.foreground)
+    : image(path).size(s).flex_none();
 }
 
 // The logo is the status, no dot beside it. Needs you: it beats, swelling fast
@@ -35,10 +49,10 @@ export function agentIcon(t, program, status, o = {}) {
   const { slot = 20, size = 14, color = "" } = o;
   const pic = logo(t, program, size, color);
   if (!pic) return null;
-  const big = Math.round(size * 1.36);
+  const s = logoSize(program, size), big = Math.round(s * 1.36);
   const shown = status === "blocked"
-    ? pic.loop("width", { from: size, to: big, period: BEAT, easing: "ease-in" })
-      .loop("height", { from: size, to: big, period: BEAT, easing: "ease-in" })
+    ? pic.loop("width", { from: s, to: big, period: BEAT, easing: "ease-in" })
+      .loop("height", { from: s, to: big, period: BEAT, easing: "ease-in" })
     : pic;
   return h_flex().size(slot).flex_none().items_center().justify_center()
     .when(status === "idle", el => el.opacity(0.45))
