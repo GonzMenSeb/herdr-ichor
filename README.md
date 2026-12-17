@@ -88,6 +88,30 @@ Merge `keys.json` into `~/.config/herdr-app/keys.json` for the map key (`ctrl-sh
 
 The layout sets its own colours, so Herdr's theme picker changes nothing while Ichor is shown. Remove `colors` from the root of `layouts/ichor.json` if you want the picker back.
 
+## Update
+
+Your installed copy doesn't change when this repo does.
+
+The easy way: tell your Herdr agent "Update Ichor from github.com/GonzMenSeb/herdr-ichor". It follows the update steps in [RECIPE.md](RECIPE.md#update): it replaces your Ichor files where they are instead of adding a second copy, keeps the edits you made to them, and removes files the update dropped.
+
+By hand, inside your clone. Copying overwrites the installed files, so if you edited them, find your edits first, before pulling: for example `diff -r mods/ichor-side ~/.config/herdr-app/mods/ichor-side` (Herdr adds `gpui-kit.d.ts` and `jsconfig.json` to every mod folder; ignore those). Make them again afterwards.
+
+```sh
+old=$(git rev-parse HEAD) && git pull --ff-only
+git log --oneline $old..HEAD
+git diff --name-status --diff-filter=DR $old HEAD -- layouts themes mods
+cp layouts/ichor.json layouts/ichor.svg ~/.config/herdr-app/layouts/
+cp themes/ichor.json ~/.config/herdr-app/themes/
+cp -r mods/ichor-* ~/.config/herdr-app/mods/
+for m in mods/ichor-*; do herdr-app check ~/.config/herdr-app/$m; done
+```
+
+`git log` shows what's new. Copying never deletes, so the `git diff` line lists the files the update removed (`D`) or renamed (`R`, old name first): delete those from `~/.config/herdr-app/`. Herdr reloads mods and layouts as soon as they're saved, so there's nothing to restart unless the update changed the font in `mods/ichor-side/fonts/` and the old one still shows.
+
+- Your clicks (sizes, what's shown or hidden) and the options you picked in Settings are kept outside the layout file, so they stay, except where the update changes that same field in the layout.
+- If `keys.json` or `programs.ichor.json` changed, merge them into your files again. If you installed the [agent hooks](agent-hooks/README.md) and `agent-hooks/herdr-status` changed, copy it again.
+- An early install may still have Ichor Glass (`layouts/ichor-glass.json` and `.svg`), which this repo no longer ships. Delete them if you don't use it.
+
 ## Make it yours
 
 Fork it, then change these:
@@ -111,7 +135,7 @@ The palette by name, as used in the code and in RECIPE.md:
 
 | Greys | Reds | Supports |
 |---|---|---|
-| abyss `#060506`, void `#0b0a0c`, crypt `#121014`, ash `#1a171b`, smoke `#252126`, seam `#2e292f`, mute `#5c5459`, fog `#8f8589`, bone `#d9cfcf`, ivory `#f2ebe9` | clot `#3d0c12`, arterial `#d42a35`, alarm `#ff4545`, deletion `#d23f48` | plum `#b46b9e`, copper `#c46a3c`, lichen `#7f9a6a`, dusk `#6f7fa8`, amber `#c9a46b`, teal `#6f9a99` |
+| abyss `#060506`, void `#0b0a0c`, crypt `#121014`, ash `#1a171b`, smoke `#252126`, seam `#2e292f`, mute `#5c5459`, fog `#8f8589`, bone `#d9cfcf`, ivory `#f2ebe9` | clot `#3d0c12`, arterial `#d42a35`, alarm `#ff4545`, deletion `#d23f48` | plum `#b46b9e`, lichen `#7f9a6a`, dusk `#6f7fa8`, amber `#c9a46b`, teal `#6f9a99` |
 
 ## How it's built
 
@@ -129,7 +153,7 @@ mods/ichor-view/      read-only file viewer
 keys.json             the map key, to merge into Herdr's keys.json
 agent-hooks/          herdr-status, a hook that makes Cursor, Gemini and Hermes report their state
 programs.ichor.json   extra agents for Herdr's new-agent menu
-RECIPE.md             full spec for rebuilding it; also what Herdr's gallery reads
+RECIPE.md             full spec for rebuilding it, and the install and update steps agents follow; also what Herdr's gallery reads
 ```
 
 Mods are QuickJS files using Herdr's UI kit; `defaults/AGENTS.md` in the Herdr repo documents the API. `ichor-side`, `ichor-tabs` and `ichor-pane` started as copies of Herdr's `sheet-side`, `sheet-tabs` and `sheet-pane`, so a diff against those shows what Ichor changed.
