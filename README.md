@@ -92,7 +92,7 @@ The layout sets its own colours, so Herdr's theme picker changes nothing while I
 
 Your installed copy doesn't change when this repo does.
 
-The easy way: tell your Herdr agent "Update Ichor from github.com/GonzMenSeb/herdr-ichor". It follows the update steps in [RECIPE.md](RECIPE.md#update): it replaces your Ichor files where they are instead of adding a second copy, keeps the edits you made to them, and removes files the update dropped.
+The easy way: tell your Herdr agent "Update Ichor from github.com/GonzMenSeb/herdr-ichor". It follows the update steps in [RECIPE.md](RECIPE.md#install-and-update): it replaces your Ichor files where they are instead of adding a second copy, keeps the edits you made to them, and removes files the update dropped.
 
 By hand, inside your clone. Copying overwrites the installed files, so if you edited them, find your edits first, before pulling: for example `diff -r mods/ichor-side ~/.config/herdr-app/mods/ichor-side` (Herdr adds `gpui-kit.d.ts` and `jsconfig.json` to every mod folder; ignore those). Make them again afterwards.
 
