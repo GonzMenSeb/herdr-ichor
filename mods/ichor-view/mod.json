@@ -1,1 +1,6 @@
-{ "place": "none", "title": "Ichor file view", "focusable": true }
+{
+  "place": "none",
+  "title": "Ichor file view",
+  "focusable": true,
+  "link_handlers": [{ "kind": "file", "pattern": "." }]
+}

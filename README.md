@@ -62,7 +62,7 @@ Four views in the right panel, next to Herdr's Files and Changes, with Tree and 
 | Blame | Who changed each line and when, with an age bar and a strip for the selected commit |
 | Viewer | Any file, read-only, at the working copy or at a commit |
 
-You open blame and the viewer from the tree or the graph; each splits to the right of your terminal.
+You open blame and the viewer from the tree or the graph; each splits to the right of your terminal. Ctrl-click (Cmd-click on macOS) a file path in any terminal, such as one an agent printed, and the viewer opens it beside that terminal at the line the path names (`src/app.ts:42`). A second click in the same tab replaces that view. Pictures, PDFs, media, archives and folders still open with your system.
 
 The views follow the focused pane's folder and machine, and only run `git` and Herdr's own commands there (on an SSH machine, on that machine through Herdr). They never fetch, pull or push. They read nothing until you first open them, stop polling while out of sight, and drop what they loaded after five minutes hidden.
 

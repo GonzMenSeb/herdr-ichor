@@ -45,7 +45,7 @@ Left to right:
 - `ichor-side`, `ichor-tabs`, `ichor-pane`: Herdr's `sheet-side`, `sheet-tabs`, `sheet-pane` with the look above. Logos come from each program's `icon`: `image()` for pictures (`tint: false`), `svg()` in the text colour for marks. `programs.ichor.json` adds Qwen Code, Cline, Devin and Kilo Code (logos in `mods/ichor-side/icons/`, LobeHub MIT) and Aider and Droid (Herdr's generic mark). `ichor-pane` runs `git rev-parse --git-dir` and `--git-common-dir` once per folder to spot linked worktrees.
 - `ichor-difftree`: `git status --porcelain=v2 -z`, `git diff --numstat -z` (with `--cached`, `HEAD`, or a merge base), `git for-each-ref`, `git merge-base`, `git grep --untracked -c` for new files' line counts; `watchFolder` on the repo.
 - `ichor-graph`: `git log --topo-order -n 400`, `rev-parse`, `symbolic-ref`, `for-each-ref`, `worktree list --porcelain`, `rev-list --left-right --count`, `show-ref --head`, `show -s`, `diff-tree`; lanes from a pure `assignLanes()`; paths with `PathBuilder.stroke()` and `window.paint_path`; `watchFolder` on the git common dir.
-- `ichor-view`: `EditorState.new({readonly: true})`, `readTextFile`, `git cat-file` for a `rev`.
+- `ichor-view`: `EditorState.new({readonly: true})`, `readTextFile`, `git cat-file` for a `rev`. `link.js` takes Ctrl/Cmd-clicked file links (`mod.json` rule `{kind: file, pattern: "."}`, layout root `link_handlers: ["ichor-view"]`): checks `test -f` on the terminal's machine, places an SSH machine's raw path against the terminal's folder, passes pictures, documents, media, archives and folders back to Herdr, and keeps one link-opened view per tab (`shared("ichor-view.links")`).
 - `ichor-blame`: `git blame --incremental`, `git rev-list --count`, `git cat-file`; parser ported from vscode-gitblame v14.0.0 (MIT) in `vendor/gitblame/`; a virtual list.
 - Every git call: `--no-optional-locks -c core.fsmonitor=false`, `{cwd, on: machine}`, skipped under `checking()`.
 - Viewer and blame are opened with `run("pane.split", {direction: "right", mod, props: {file, machine?, rev?, line?}})`. Palette entries: "Git graph" and "Changes tree" (`tab.new`).
@@ -72,4 +72,5 @@ Left to right:
 - An idle agent's logo is dimmed; none of the rows shows a status dot.
 - Tree shows the repo's changed files with correct `+ −`; a deleted file is struck through, with its D, count and bar in red; clicking a file opens it read-only to the right.
 - Graph draws lanes and merge curves for a repo with a merged branch, red and grey lanes with tinted pills, tags outlined in fog, and a worktree glyph on a branch checked out elsewhere.
+- Ctrl-clicking `mods/ichor-view/main.js:120` printed by an agent opens the viewer to the right at line 120; Ctrl-clicking another path in that tab replaces it; a `.png` opens in the system viewer.
 - Blame on a file shows authors per run and "You · uncommitted" on edited lines; Show commit opens `git show` below.

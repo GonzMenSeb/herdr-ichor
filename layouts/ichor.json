@@ -7,6 +7,7 @@
     "version": "0.1.21"
   },
   "theme": "ichor",
+  "link_handlers": ["ichor-view"],
   "colors": {
     "background": "#0b0a0c",
     "terminal_foreground": "#d9cfcf",
