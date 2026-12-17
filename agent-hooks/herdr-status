@@ -120,6 +120,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+        sys.stdout.flush()
     except BaseException:
         pass
-    sys.exit(0)
+    os._exit(0)

@@ -4,8 +4,8 @@
 // buttons, and "need you" in alarm; the spaces list has no gap between rows
 // (machine cards space themselves); buttons and rows use 6 px
 // corners; the search field is a magnifier and its words, no shortcut; the
-// toggle, This computer and Settings use Ichor's columns and sun glyphs in fog;
-// no line over the footer (the layout draws it); the machines popup opens this
+// toggle, This computer and Settings use Ichor's columns and gear glyphs in fog;
+// a map button beside the toggle opens the map; no line over the footer (the layout draws it); the machines popup opens this
 // mod. The sidebar's parts, its commands and its fold/hide behaviour are unchanged.
 
 import { View, div } from "gpui-kit";
